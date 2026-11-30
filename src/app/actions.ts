@@ -1,12 +1,13 @@
 "use server";
 
 import { APIError } from "better-auth/api";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { r2 } from "@/lib/r2";
 import { requireSession } from "@/lib/session";
-import { confirmUpload, startUpload, type Upload, UploadRefused } from "@/lib/videos";
+import { confirmUpload, deleteVideo, startUpload, type Upload, VideoRefused } from "@/lib/videos";
 
 export async function login(_prev: string | null, form: FormData) {
   try {
@@ -28,7 +29,7 @@ async function refusable<T>(run: () => Promise<T>): Promise<Refusable<T>> {
   try {
     return { ok: true, ...(await run()) };
   } catch (e) {
-    if (e instanceof UploadRefused) return { ok: false, error: e.message };
+    if (e instanceof VideoRefused) return { ok: false, error: e.message };
     throw e;
   }
 }
@@ -40,7 +41,19 @@ export async function startVideoUpload(upload: Upload) {
 
 export async function confirmVideoUpload(id: string, upload: Upload) {
   const { user } = await requireSession();
-  return refusable(async () => ({ id: (await confirmUpload(r2, user.id, id, upload)).id }));
+  const result = await refusable(async () => ({ id: (await confirmUpload(r2, user.id, id, upload)).id }));
+  revalidatePath("/");
+  return result;
+}
+
+export async function deleteVideoAction(id: string) {
+  const { user } = await requireSession();
+  const result = await refusable(async () => {
+    await deleteVideo(r2, user, id);
+    return {};
+  });
+  revalidatePath("/");
+  return result;
 }
 
 export async function logout() {

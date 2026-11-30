@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
 import { shareTags } from "@/lib/share-tags";
-import { fileKey, findVideo, thumbnailKey } from "@/lib/videos";
-
-const media = process.env.MEDIA_URL ?? "https://videos-cdn.keytoheavensgate.me";
+import { fileKey, findVideo, mediaUrl, thumbnailKey } from "@/lib/videos";
 
 // The public Share Page. Everyone, Discord's crawler included, gets the same server-rendered HTML.
 export default async function SharePage({ params }: { params: Promise<{ id: string }> }) {
@@ -10,8 +8,8 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
   if (!found) notFound();
   const video = {
     title: found.title,
-    fileUrl: `${media}/${fileKey(found.id)}`,
-    thumbnailUrl: `${media}/${thumbnailKey(found.id)}`,
+    fileUrl: mediaUrl(fileKey(found.id)),
+    thumbnailUrl: mediaUrl(thumbnailKey(found.id)),
     width: found.width,
     height: found.height,
   };
