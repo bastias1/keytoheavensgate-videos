@@ -4,6 +4,9 @@ import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { r2 } from "@/lib/r2";
+import { requireSession } from "@/lib/session";
+import { confirmUpload, startUpload, type Upload, UploadRefused } from "@/lib/videos";
 
 export async function login(_prev: string | null, form: FormData) {
   try {
@@ -17,6 +20,27 @@ export async function login(_prev: string | null, form: FormData) {
     throw e;
   }
   redirect("/");
+}
+
+type Refusable<T> = ({ ok: true } & T) | { ok: false; error: string };
+
+async function refusable<T>(run: () => Promise<T>): Promise<Refusable<T>> {
+  try {
+    return { ok: true, ...(await run()) };
+  } catch (e) {
+    if (e instanceof UploadRefused) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+export async function startVideoUpload(upload: Upload) {
+  await requireSession();
+  return refusable(() => startUpload(r2, upload));
+}
+
+export async function confirmVideoUpload(id: string, upload: Upload) {
+  const { user } = await requireSession();
+  return refusable(async () => ({ id: (await confirmUpload(r2, user.id, id, upload)).id }));
 }
 
 export async function logout() {

@@ -1,0 +1,74 @@
+import { randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { video } from "@/db/schema";
+import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
+
+// The server's Video rules (spec seam 1). Files go straight from the browser to storage
+// through signed URLs; a Video record exists only once its upload is confirmed.
+
+
+/** Object storage: R2 in production, a fake in tests. */
+export type Storage = {
+  /** A short-lived URL for a PUT locked to this content type and, if given, this exact size. */
+  signPut(key: string, contentType: string, size?: number): Promise<string>;
+  /** The stored object's size in bytes, or null if it doesn't exist. */
+  sizeOf(key: string): Promise<number | null>;
+  remove(keys: string[]): Promise<void>;
+};
+
+/** What the browser declares about a file it is about to upload. */
+export type Upload = { title: string; size: number; width: number; height: number; duration: number };
+
+/** A refusal whose message is safe to show the User. */
+export class UploadRefused extends Error {}
+
+// Codec and duration are checked in the browser only (ADR 0002); here the declared numbers only
+// need to be sane enough to store and display.
+function check(upload: Upload) {
+  const whole = (n: unknown, min: number, max: number) => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
+  if (!whole(upload.size, 1, Number.MAX_SAFE_INTEGER)) throw new UploadRefused("The file is empty.");
+  if (upload.size > MAX_VIDEO_BYTES) throw new UploadRefused("Videos can be at most 400 MB.");
+  if (typeof upload.title !== "string" || !upload.title.trim() || upload.title.length > 100)
+    throw new UploadRefused("The title must be 1 to 100 characters.");
+  if (!whole(upload.width, 1, 10_000) || !whole(upload.height, 1, 10_000) || !(upload.duration > 0))
+    throw new UploadRefused("The Video's size or length couldn't be read.");
+}
+
+// The ID is the only handle on an unconfirmed upload: it is unguessable and only returned to the User who started it.
+export async function startUpload(storage: Storage, upload: Upload) {
+  check(upload);
+  const id = randomBytes(8).toString("base64url").slice(0, 10);
+  return {
+    id,
+    fileUrl: await storage.signPut(fileKey(id), "video/mp4", upload.size),
+    // shortcut: the thumbnail PUT is locked to its type but not its size; declare and sign its size if abuse ever shows up.
+    thumbnailUrl: await storage.signPut(thumbnailKey(id), "image/jpeg"),
+  };
+}
+
+/** Creates the Video once both objects are stored and the file has the declared size; otherwise deletes what arrived and refuses. */
+export async function confirmUpload(storage: Storage, userId: string, id: string, upload: Upload) {
+  check(upload);
+  if (!/^[A-Za-z0-9_-]{10}$/.test(id)) throw new UploadRefused("Unknown upload.");
+  // Never clean up objects that already belong to a Video.
+  if (await findVideo(id)) throw new UploadRefused("This upload is already finished.");
+  const keys = [fileKey(id), thumbnailKey(id)];
+  const [fileSize, thumbnailSize] = await Promise.all(keys.map((key) => storage.sizeOf(key)));
+  if (fileSize !== upload.size || thumbnailSize === null) {
+    await storage.remove(keys);
+    throw new UploadRefused("The upload didn't finish. Please try again.");
+  }
+  const [created] = await db
+    .insert(video)
+    .values({ id, userId, ...upload, title: upload.title.trim() })
+    .returning();
+  return created;
+}
+
+export async function findVideo(id: string) {
+  return (await db.query.video.findFirst({ where: eq(video.id, id) })) ?? null;
+}
+
+export const fileKey = (id: string) => `${id}/video.mp4`;
+export const thumbnailKey = (id: string) => `${id}/thumb.jpg`;
