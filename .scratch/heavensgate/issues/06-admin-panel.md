@@ -6,10 +6,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] `/admin` is linked in the nav only for Admins; non-Admins are redirected or get a 403
-- [ ] Create User with a username and initial password; a duplicate username is refused with a clear message
-- [ ] Set a new password for any User
-- [ ] Remove User (with confirmation) deletes their Videos' R2 objects and records, then the account
-- [ ] All Videos are listed with owner, thumbnail, title and created time; any of them can be deleted
-- [ ] Every admin action checks the Admin role on the server
-- [ ] Tests (seam 1): removing a User deletes their Videos and objects; a non-Admin calling any admin action is refused; an Admin can delete another User's Video
+- [x] `/admin` is linked in the nav only for Admins; non-Admins are redirected or get a 403
+- [x] Create User with a username and initial password; a duplicate username is refused with a clear message
+- [x] Set a new password for any User
+- [x] Remove User (with confirmation) deletes their Videos' R2 objects and records, then the account
+- [x] All Videos are listed with owner, thumbnail, title and created time; any of them can be deleted
+- [x] Every admin action checks the Admin role on the server
+- [x] Tests (seam 1): removing a User deletes their Videos and objects; a non-Admin calling any admin action is refused; an Admin can delete another User's Video

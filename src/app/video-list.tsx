@@ -4,15 +4,16 @@ import { useState } from "react";
 import { deleteVideoAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 
-export type ListedVideo = { id: string; title: string; duration: number; thumbnailUrl: string };
+/** `owner` and `createdAt` are shown in the Admin's list of every Video. */
+export type ListedVideo = { id: string; title: string; duration: number; thumbnailUrl: string; owner?: string; createdAt?: Date };
 
 const formatDuration = (seconds: number) => {
   const s = Math.round(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export function VideoList({ videos }: { videos: ListedVideo[] }) {
-  if (!videos.length) return <p className="text-muted-foreground">No Videos yet. Upload one above.</p>;
+export function VideoList({ videos, empty = "No Videos yet. Upload one above." }: { videos: ListedVideo[]; empty?: string }) {
+  if (!videos.length) return <p className="text-muted-foreground">{empty}</p>;
   return (
     <ul className="flex flex-col gap-3">
       {videos.map((video) => (
@@ -48,7 +49,19 @@ function VideoRow({ video }: { video: ListedVideo }) {
         <a href={`/v/${video.id}`} className="block truncate text-lg font-light hover:underline">
           {video.title}
         </a>
-        <span className="text-sm text-muted-foreground">{formatDuration(video.duration)}</span>
+        <span className="text-sm text-muted-foreground">
+          {formatDuration(video.duration)}
+          {video.owner && ` · ${video.owner}`}
+          {video.createdAt && (
+            <>
+              {" · "}
+              {/* Server and browser time zones differ; the browser's wins. */}
+              <time dateTime={video.createdAt.toISOString()} suppressHydrationWarning>
+                {video.createdAt.toLocaleString()}
+              </time>
+            </>
+          )}
+        </span>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

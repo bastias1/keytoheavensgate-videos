@@ -4,6 +4,7 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AdminRefused, createUser, removeUser, setPassword } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { r2 } from "@/lib/r2";
 import { requireSession } from "@/lib/session";
@@ -53,6 +54,7 @@ export async function deleteVideoAction(id: string) {
     return {};
   });
   revalidatePath("/");
+  revalidatePath("/admin");
   return result;
 }
 
@@ -73,6 +75,33 @@ export async function changePassword(_prev: { ok: boolean; message: string } | n
     throw e;
   }
   return { ok: true, message: "Password changed." };
+}
+
+type AdminResult = { ok: boolean; message: string } | null;
+
+/** Runs an admin rule with this request's session, which the rule checks for the Admin role. */
+async function asAdmin(run: (headers: Headers) => Promise<unknown>, done: string): Promise<AdminResult> {
+  try {
+    await run(await headers());
+  } catch (e) {
+    if (e instanceof AdminRefused) return { ok: false, message: e.message };
+    throw e;
+  }
+  revalidatePath("/admin");
+  return { ok: true, message: done };
+}
+
+export async function createUserAction(_prev: AdminResult, form: FormData) {
+  const username = String(form.get("username") ?? "");
+  return asAdmin((h) => createUser(h, username, String(form.get("password") ?? "")), `Created ${username.trim()}.`);
+}
+
+export async function setPasswordAction(userId: string, _prev: AdminResult, form: FormData) {
+  return asAdmin((h) => setPassword(h, userId, String(form.get("password") ?? "")), "Password set.");
+}
+
+export async function removeUserAction(userId: string) {
+  return asAdmin((h) => removeUser(r2, h, userId), "User removed.");
 }
 
 export async function logout() {
