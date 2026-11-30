@@ -11,3 +11,11 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Development
+
+- Next.js 16 changed APIs (e.g. `middleware` is now `proxy`). Read the matching guide in `node_modules/next/dist/docs/` before writing Next code.
+- `npm run dev` needs `DATABASE_URL` and `BETTER_AUTH_SECRET` in `.env.local`; see `.env.example`. `neon env pull` writes the Neon variables (project is linked via `neon.ts`).
+- `npm run db:migrate` applies migrations over `DATABASE_URL_UNPOOLED` (direct connection); `npm run db:generate` creates one after a schema change.
+- `npm run create-admin` creates an Admin in the `DATABASE_URL` database.
+- `npm test` runs Vitest against an in-memory PGlite database, no setup needed.
