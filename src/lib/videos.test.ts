@@ -3,7 +3,7 @@ import { beforeAll, expect, test } from "vitest";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
-import { confirmUpload, findVideo, startUpload, type Storage } from "@/lib/videos";
+import { confirmUpload, deleteVideo, findVideo, listVideos, startUpload, type Storage } from "@/lib/videos";
 
 /** Storage that keeps object sizes in memory and records what each signed URL allows. */
 function fakeStorage() {
@@ -31,6 +31,8 @@ beforeAll(async () => {
   await db.insert(user).values([
     { id: "u1", name: "ayrton", email: "ayrton@users.heavensgate.invalid" },
     { id: "u2", name: "friend", email: "friend@users.heavensgate.invalid" },
+    { id: "lister", name: "lister", email: "lister@users.heavensgate.invalid" },
+    { id: "someone-else", name: "someone-else", email: "someone-else@users.heavensgate.invalid" },
   ]);
 });
 
@@ -104,4 +106,51 @@ test("Confirm upload with an existing Video's ID refuses and leaves that Video's
   await expect(confirmUpload(storage, "u2", id, { ...upload, size: 1 })).rejects.toThrow();
   expect(objects.size).toBe(2);
   expect(await findVideo(id)).toMatchObject({ userId: "u1" });
+});
+
+/** Uploads and confirms a Video for this User, as the browser would. */
+async function uploaded(fake: ReturnType<typeof fakeStorage>, userId: string, title = upload.title) {
+  const { id } = await startUpload(fake.storage, upload);
+  fake.objects.set(`${id}/video.mp4`, upload.size);
+  fake.objects.set(`${id}/thumb.jpg`, 50_000);
+  return confirmUpload(fake.storage, userId, id, { ...upload, title });
+}
+
+test("listing returns only the session User's Videos, newest first", async () => {
+  const fake = fakeStorage();
+  await uploaded(fake, "lister", "first");
+  await uploaded(fake, "someone-else", "not mine");
+  await uploaded(fake, "lister", "second");
+
+  expect((await listVideos("lister")).map((v) => v.title)).toEqual(["second", "first"]);
+});
+
+test("the owner deletes a Video: both objects and the record are gone", async () => {
+  const fake = fakeStorage();
+  const { id } = await uploaded(fake, "u1");
+
+  await deleteVideo(fake.storage, { id: "u1" }, id);
+
+  expect(fake.objects.size).toBe(0);
+  expect(await findVideo(id)).toBeNull();
+});
+
+test("a User can't delete another User's Video", async () => {
+  const fake = fakeStorage();
+  const { id } = await uploaded(fake, "u1");
+
+  await expect(deleteVideo(fake.storage, { id: "u2", role: "user" }, id)).rejects.toThrow(/not found/);
+
+  expect(fake.objects.size).toBe(2);
+  expect(await findVideo(id)).toMatchObject({ userId: "u1" });
+});
+
+test("an Admin can delete another User's Video", async () => {
+  const fake = fakeStorage();
+  const { id } = await uploaded(fake, "u1");
+
+  await deleteVideo(fake.storage, { id: "u2", role: "admin" }, id);
+
+  expect(fake.objects.size).toBe(0);
+  expect(await findVideo(id)).toBeNull();
 });

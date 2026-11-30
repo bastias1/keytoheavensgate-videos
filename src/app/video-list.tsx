@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { deleteVideoAction } from "@/app/actions";
+import { Button } from "@/components/ui/button";
+
+export type ListedVideo = { id: string; title: string; duration: number; thumbnailUrl: string };
+
+const formatDuration = (seconds: number) => {
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+export function VideoList({ videos }: { videos: ListedVideo[] }) {
+  if (!videos.length) return <p className="text-muted-foreground">No Videos yet. Upload one above.</p>;
+  return (
+    <ul className="flex flex-col gap-3">
+      {videos.map((video) => (
+        <VideoRow key={video.id} video={video} />
+      ))}
+    </ul>
+  );
+}
+
+function VideoRow({ video }: { video: ListedVideo }) {
+  const [copied, setCopied] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    if (!confirm(`Delete "${video.title}"? Its Share Link will stop working.`)) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      const result = await deleteVideoAction(video.id);
+      if (!result.ok) setError(result.error);
+    } catch {
+      setError("Couldn't delete the Video. Please try again.");
+    }
+    setDeleting(false);
+  }
+
+  return (
+    <li className="glass flex flex-wrap items-center gap-4 rounded-3xl p-3">
+      {/* eslint-disable-next-line @next/next/no-img-element -- served straight from R2, no optimisation needed */}
+      <img src={video.thumbnailUrl} alt="" loading="lazy" className="h-16 w-28 shrink-0 rounded-2xl bg-black object-cover" />
+      <div className="min-w-0 flex-1">
+        <a href={`/v/${video.id}`} className="block truncate text-lg font-light hover:underline">
+          {video.title}
+        </a>
+        <span className="text-sm text-muted-foreground">{formatDuration(video.duration)}</span>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(`${location.origin}/v/${video.id}`);
+              setCopied(true);
+            } catch {
+              setError("Couldn't copy. Open the Video and copy its address instead.");
+            }
+          }}
+        >
+          <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
+          <span className="sr-only"> for {video.title}</span>
+        </Button>
+        <Button variant="destructive" disabled={deleting} onClick={remove}>
+          {deleting ? "Deleting…" : "Delete"}
+          <span className="sr-only"> {video.title}</span>
+        </Button>
+      </div>
+    </li>
+  );
+}
