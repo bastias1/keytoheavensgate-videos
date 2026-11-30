@@ -1,0 +1,31 @@
+# Heavensgate
+
+A private service where a small, closed group uploads short videos and shares them as links that play inline in Discord.
+
+## People
+
+**User**:
+A person with an account, created for them by an Admin. Every User can upload Videos.
+_Avoid_: Member, uploader, account
+
+**Admin**:
+A User who can also create and remove other Users. There is no self-registration.
+_Avoid_: Owner, superuser
+
+## Videos
+
+**Video**:
+A short clip a User uploaded and owns, kept until it is deleted.
+_Avoid_: Clip, upload, media, file
+
+**Share Page**:
+The public web page for one Video, which plays inline in Discord and as a player in a browser.
+_Avoid_: Embed page, landing page, player page
+
+**Share Link**:
+The unlisted URL of a Share Page, which anyone holding it can open.
+_Avoid_: Public link, permalink
+
+**Embed**:
+The preview Discord draws in chat when a Share Link is posted.
+_Avoid_: Card, preview, unfurl
