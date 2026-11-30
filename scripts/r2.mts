@@ -1,5 +1,5 @@
 // R2 helper (ticket 01). Reads R2_* and APP_URL from .env.local.
-//   npm run r2 -- cors              allow browser PUT uploads from APP_URL on the bucket
+//   npm run r2 -- cors              allow browser PUT uploads from APP_URL and localhost:3000
 //   npm run r2 -- put <file> [key]  upload with the right Content-Type (multipart, so >300 MB works)
 //   npm run r2 -- rm <key>...       delete objects
 import { createReadStream, statSync } from "node:fs";
@@ -11,21 +11,23 @@ const env = (name: string) => process.env[name] || (console.error(`${name} is no
 const bucket = env("R2_BUCKET");
 const s3 = new S3Client({
   region: "auto",
-  endpoint: `https://${env("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
+  // Buckets with a jurisdiction (e.g. "us", "eu") live on their own endpoint.
+  endpoint: `https://${[env("R2_ACCOUNT_ID"), process.env.R2_JURISDICTION].filter(Boolean).join(".")}.r2.cloudflarestorage.com`,
   credentials: { accessKeyId: env("R2_ACCESS_KEY_ID"), secretAccessKey: env("R2_SECRET_ACCESS_KEY") },
 });
 const contentTypes: Record<string, string> = { ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 
 const [command, ...args] = process.argv.slice(2);
 if (command === "cors") {
-  const origin = env("APP_URL");
+  // The local dev server uploads straight to R2 too.
+  const origins = [env("APP_URL"), "http://localhost:3000"];
   await s3.send(
     new PutBucketCorsCommand({
       Bucket: bucket,
       CORSConfiguration: {
         CORSRules: [
           {
-            AllowedOrigins: [origin],
+            AllowedOrigins: origins,
             AllowedMethods: ["PUT"],
             AllowedHeaders: ["content-type", "content-length"],
             MaxAgeSeconds: 3600,
@@ -34,7 +36,7 @@ if (command === "cors") {
       },
     }),
   );
-  console.log(`CORS set on ${bucket}: PUT from ${origin}`);
+  console.log(`CORS set on ${bucket}: PUT from ${origins.join(", ")}`);
 } else if (command === "put" && args[0]) {
   const [file, key = basename(file)] = args;
   const contentType = contentTypes[extname(file).toLowerCase()];
