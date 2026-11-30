@@ -24,3 +24,24 @@ test("a User created by an Admin logs in by username, and a wrong password is re
 
   await expect(auth.api.signInUsername({ body: { username: "ayrton", password: "wrong" } })).rejects.toThrow();
 });
+
+test("a User changes their password only with the current one, then logs in with the new one", async () => {
+  await auth.api.createUser({
+    body: { email: placeholderEmail("bea"), password: "given by admin", name: "bea", data: { username: "bea" } },
+  });
+  const signIn = await auth.api.signInUsername({
+    body: { username: "bea", password: "given by admin" },
+    returnHeaders: true,
+  });
+  const headers = new Headers({ cookie: signIn.headers.get("set-cookie") ?? "" });
+
+  await expect(
+    auth.api.changePassword({ body: { currentPassword: "wrong", newPassword: "my own secret" }, headers }),
+  ).rejects.toThrow();
+
+  await auth.api.changePassword({ body: { currentPassword: "given by admin", newPassword: "my own secret" }, headers });
+
+  await expect(auth.api.signInUsername({ body: { username: "bea", password: "given by admin" } })).rejects.toThrow();
+  const session = await auth.api.signInUsername({ body: { username: "bea", password: "my own secret" } });
+  expect(session?.user.username).toBe("bea");
+});

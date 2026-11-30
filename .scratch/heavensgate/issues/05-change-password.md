@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] `/settings` requires login and is linked from the nav
-- [ ] Changing the password requires the current password; a wrong current password shows an error
-- [ ] After changing, the new password works at login and the old one doesn't
-- [ ] Form is labelled and keyboard-usable, in the astrm style
+- [x] `/settings` requires login and is linked from the nav
+- [x] Changing the password requires the current password; a wrong current password shows an error
+- [x] After changing, the new password works at login and the old one doesn't
+- [x] Form is labelled and keyboard-usable, in the astrm style
