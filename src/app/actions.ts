@@ -56,6 +56,25 @@ export async function deleteVideoAction(id: string) {
   return result;
 }
 
+export async function changePassword(_prev: { ok: boolean; message: string } | null, form: FormData) {
+  await requireSession();
+  try {
+    await auth.api.changePassword({
+      body: {
+        currentPassword: String(form.get("currentPassword") ?? ""),
+        newPassword: String(form.get("newPassword") ?? ""),
+      },
+      headers: await headers(),
+    });
+  } catch (e) {
+    if (e instanceof APIError) {
+      return { ok: false, message: e.body?.code === "INVALID_PASSWORD" ? "Current password is wrong." : e.message };
+    }
+    throw e;
+  }
+  return { ok: true, message: "Password changed." };
+}
+
 export async function logout() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/login");

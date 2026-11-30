@@ -7,6 +7,9 @@ export function Nav() {
       <Link href="/" className="rounded-full bg-white/60 px-4 py-1.5 font-medium">
         Heavensgate
       </Link>
+      <Link href="/settings" className="rounded-full px-4 py-1.5 transition-colors hover:bg-white/50">
+        Settings
+      </Link>
       <form action={logout}>
         <button type="submit" className="rounded-full px-4 py-1.5 transition-colors hover:bg-white/50">
           Log out
