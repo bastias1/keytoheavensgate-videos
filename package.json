@@ -21,6 +21,7 @@
     "@neon/config": "^1.14.9",
     "@neon/env": "^2.1.12",
     "@vercel/functions": "^3.12.0",
+    "@videojs/core": "^10.7.0",
     "@videojs/react": "^10.7.0",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
