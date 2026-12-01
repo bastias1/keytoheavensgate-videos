@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // The Desktop App is a separate project that will move to its own repository.
-    "desktop/**",
   ]),
 ]);
 
