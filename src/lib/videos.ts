@@ -61,7 +61,8 @@ export async function confirmUpload(storage: Storage, userId: string, id: string
   }
   const [created] = await db
     .insert(video)
-    .values({ id, userId, ...upload, title: upload.title.trim() })
+    // Only the declared fields: `upload` comes from the browser or Desktop App and could carry another userId, id or createdAt.
+    .values({ id, userId, title: upload.title.trim(), size: upload.size, width: upload.width, height: upload.height, duration: upload.duration })
     .returning();
   return created;
 }
