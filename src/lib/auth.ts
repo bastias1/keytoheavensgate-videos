@@ -9,6 +9,8 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   // Accounts are created only by an Admin; nobody can sign up.
   emailAndPassword: { enabled: true, disableSignUp: true },
+  // Session read from a signed cookie instead of the database on each request; a removed User or changed role takes up to 5 minutes to apply.
+  session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
   plugins: [username(), admin(), nextCookies()],
 });
 
