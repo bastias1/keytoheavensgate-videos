@@ -525,3 +525,12 @@
     bottom: calc(var(--media-slider-chapter-start) + var(--media-spacing) * var(--media-chapter-inset-start));
     clip-path: inset(-1px);
 }
+/* Loading spinners stay invisible for the first 200 ms, so fast loads don't flash one. */
+@utility appear-late {
+  animation: appear-late 150ms ease-out 200ms both;
+}
+@keyframes appear-late {
+  from {
+    opacity: 0;
+  }
+}
