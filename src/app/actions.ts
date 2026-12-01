@@ -13,7 +13,12 @@ import { confirmUpload, deleteVideo, startUpload, type Upload, VideoRefused } fr
 export async function login(_prev: string | null, form: FormData) {
   try {
     await auth.api.signInUsername({
-      body: { username: String(form.get("username") ?? ""), password: String(form.get("password") ?? "") },
+      body: {
+        username: String(form.get("username") ?? ""),
+        password: String(form.get("password") ?? ""),
+        // Unchecked: Better Auth's browser-session cookie and a 1-day session that isn't extended.
+        rememberMe: form.has("rememberMe"),
+      },
       headers: await headers(),
     });
   } catch (e) {

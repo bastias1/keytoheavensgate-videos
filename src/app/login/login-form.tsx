@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { login } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -18,6 +19,10 @@ export function LoginForm() {
         <Label htmlFor="password">Password</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
+      <Label className="font-normal">
+        <Checkbox name="rememberMe" />
+        Remember me
+      </Label>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

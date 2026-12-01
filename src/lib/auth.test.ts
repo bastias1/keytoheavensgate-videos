@@ -45,3 +45,7 @@ test("a User changes their password only with the current one, then logs in with
   const session = await auth.api.signInUsername({ body: { username: "bea", password: "my own secret" } });
   expect(session?.user.username).toBe("bea");
 });
+
+test("a remembered session lasts 400 days, Chrome's cap on cookie lifetimes", () => {
+  expect(auth.options.session?.expiresIn).toBe(400 * 24 * 60 * 60);
+});
