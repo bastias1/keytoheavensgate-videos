@@ -13,5 +13,6 @@
 - [ ] Rust streams the PUT from disk with progress events; the thumbnail PUT also goes through Rust
 - [ ] Title is the file name without its extension, cut to 100 characters
 - [ ] Success: link on the clipboard, a "Share Link copied" notification, and the window closes; failure: the window stays open with the reason; a 426 shows its message
+- [ ] A Content-Security-Policy in `tauri.conf.json` (replacing the scaffold's `csp: null`) that allows only the app itself, Tauri IPC and the asset protocol
 - [ ] Tests: the copied `upload-check` tests pass with the H.264 and HEVC fixtures
 - [ ] Manual: install without admin rights; send a real OBS MP4 and post the link in Discord; send an HEVC MP4 and see it refused; uninstall removes the menu entry

@@ -80,7 +80,7 @@ The decisions behind this are in `docs/adr/0003-desktop-app-checks-and-remuxes-o
 
 - `desktop/` in this repository for now, moving to its own repository later: Tauri 2 with a Vite + React + TypeScript front end. It is a standalone project (own `package.json`, lockfile, configs) and never imports from the site: anything shared (`globals.css`, `upload-check.ts`, `makeThumbnail`) is copied. The site's TypeScript, ESLint and Vitest configs ignore `desktop/`.
 - **Look:** copy the site's `src/app/globals.css` (theme tokens, fonts, `glass`) and add the same shadcn/ui components with `npx shadcn@latest add`. No `Sky` background. The copy is one-off; drift from the site is accepted.
-- **Build-time constants:** the site's base URL and the app version (from `tauri.conf.json`).
+- **Build-time constants:** the site's base URL and the app version (from `src-tauri/Cargo.toml`, which the installer also uses).
 
 ### Front end vs. Rust
 
