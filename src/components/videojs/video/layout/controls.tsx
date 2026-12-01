@@ -127,7 +127,7 @@ export function DefaultVideoControls({ renderThumbnail }: DefaultVideoControlsPr
             >
               <Time.Value
                 className={cn(
-                  'tabular-nums transition-opacity duration-media-slow ease-out data-unavailable:opacity-50',
+                  'text-foreground [text-shadow:none] tabular-nums transition-opacity duration-media-slow ease-out data-unavailable:opacity-50',
                   'media-4xs:media-max-2xs:hidden!'
                 )}
                 type="current"
@@ -135,7 +135,7 @@ export function DefaultVideoControls({ renderThumbnail }: DefaultVideoControlsPr
               <TimeSlider className={'min-w-0! media-max-4xs:hidden'} renderThumbnail={renderThumbnail} />
               <Time.Value
                 className={cn(
-                  'cursor-pointer rounded-sm tabular-nums focus-ring-media',
+                  'text-foreground [text-shadow:none] cursor-pointer rounded-sm tabular-nums focus-ring-media',
                   'aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
                   'transition-[outline-color,outline-offset] duration-media-fast ease-out',
                   'focus-visible:outline-media-ring focus-visible:outline-offset-2',

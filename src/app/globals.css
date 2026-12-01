@@ -144,14 +144,14 @@
   backdrop-filter: blur(18px) saturate(140%);
 }
 
-/* The Video.js skin in the page's colours: frosted white controls and menus, dark text, sky-blue accent. */
+/* The Video.js skin: frosted grey controls and menus, white icons and seekbar, dark time text (in controls.tsx). */
 .media-skin {
-  --media-accent-color: var(--primary);
-  --media-accent-text-color: var(--primary-foreground);
-  --media-popover: oklch(1 0 0 / 75%);
-  --media-popover-foreground: var(--foreground);
-  --media-muted: oklch(0.24 0.02 250 / 10%);
-  --media-muted-foreground: var(--muted-foreground);
+  --media-accent-color: oklch(1 0 0);
+  --media-accent-text-color: var(--foreground);
+  --media-popover: oklch(0.62 0.02 250 / 70%);
+  --media-popover-foreground: oklch(1 0 0);
+  --media-muted: oklch(1 0 0 / 15%);
+  --media-muted-foreground: oklch(1 0 0 / 75%);
   --media-border: oklch(1 0 0 / 70%);
   --media-ring: var(--ring);
   --media-backdrop: oklch(0.24 0.02 250);
