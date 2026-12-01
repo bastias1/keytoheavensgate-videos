@@ -93,8 +93,10 @@ See `GLOSSARY.md` for the vocabulary (User, Admin, Video, Share Link).
 
 ### UI
 
-- shadcn components to add: `table`, `dropdown-menu`, `select`, `pagination`, `dialog`.
-- **Date inputs:** the shadcn `Input` with `type="date"`. There is no date-picker dependency.
+- shadcn components to add: `table`, `dropdown-menu`, `select`, `pagination`, `dialog`, `calendar`, `popover`.
+- **Date pickers:** the shadcn date picker, a `Calendar` in a `Popover`, styled in the site's glass look.
+  - It adds `react-day-picker`, which the shadcn calendar is built on. No other date library is added; it brings its own `date-fns`.
+  - The button shows the day in the browser's locale, or "Any day". Days past To (or before From) can't be picked, and a Clear button removes the filter.
 - **Users table:** one compact row per User.
   - Columns: Username with Admin/(you) tags, Created (a date in the browser's locale, as `VideoList` does), Videos (a link to `/admin/videos?user=<username>`), and a `⋯` `DropdownMenu`.
 - **Set new password:**
@@ -103,7 +105,7 @@ See `GLOSSARY.md` for the vocabulary (User, Admin, Video, Share Link).
   - Closing the dialog discards the password.
 - **Remove:** moves into the menu with its existing confirmation copy.
 - **Videos filter bar:** a small client component above `VideoList`.
-  - Controls: the User `Select` (Everyone plus every username) and the from and to date inputs.
+  - Controls: the User `Select` (Everyone plus every username) and the From and To date pickers.
   - On any change it does `router.replace` with the new search params. It drops `page` and adds `tz` from `Intl.DateTimeFormat().resolvedOptions().timeZone`.
 - **Pagination:** shown only when there is more than one page. It sits under the table or list, as links that keep the current filters.
 - **Empty states:**
