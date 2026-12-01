@@ -176,7 +176,7 @@ function UserActions({ user }: { user: ListedUser }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>New password for {user.username}</DialogTitle>
-            <DialogDescription>Send it to them now. It won&apos;t be shown again. They&apos;re signed out everywhere within 5 minutes.</DialogDescription>
+            <DialogDescription>Send it to them now. It won&apos;t be shown again, and they&apos;ve been signed out everywhere.</DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
             <Input readOnly value={password ?? ""} aria-label="New password" className="font-mono" onFocus={(e) => e.target.select()} />

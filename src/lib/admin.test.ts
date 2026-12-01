@@ -45,7 +45,9 @@ async function signedIn(username: string, role: "admin" | "user") {
     body: { email: placeholderEmail(username), password: "password123", name: username, role, data: { username } },
   });
   const signIn = await auth.api.signInUsername({ body: { username, password: "password123" }, returnHeaders: true });
-  return { id: user.id, headers: new Headers({ cookie: signIn.headers.get("set-cookie") ?? "" }) };
+  // Every cookie the browser would send back, including any cached session.
+  const cookie = signIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  return { id: user.id, headers: new Headers({ cookie }) };
 }
 
 let admin: Awaited<ReturnType<typeof signedIn>>;
