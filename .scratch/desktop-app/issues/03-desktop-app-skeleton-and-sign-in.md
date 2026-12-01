@@ -12,7 +12,7 @@
 - [x] Rust commands for sign-in and sign-out (reqwest); the token is stored in Windows Credential Manager (`keyring`) and the password is never stored
 - [x] The sign-in form shows the site's "Wrong username or password." on failure
 - [x] Sign out removes the token locally and calls Better Auth's sign-out
-- [ ] Manual: sign in, restart the app and see you're still signed in; sign out
+- [x] Manual: sign in, restart the app and see you're still signed in; sign out
 
 ## Comments
 
