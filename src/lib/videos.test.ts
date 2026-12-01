@@ -70,6 +70,21 @@ test("Confirm upload creates the Video once both objects arrived at the declared
   expect(await findVideo(id)).toMatchObject({ id, userId: "u1", ...upload });
 });
 
+test("Confirm upload ignores extra fields slipped into the upload, such as another owner", async () => {
+  const { storage, objects } = fakeStorage();
+  const { id } = await startUpload(storage, upload);
+  objects.set(`${id}/video.mp4`, upload.size);
+  objects.set(`${id}/thumb.jpg`, 50_000);
+  const tampered = { ...upload, id: "elsewhere1", userId: "u2", createdAt: new Date("2000-01-01") };
+
+  await confirmUpload(storage, "u1", id, tampered);
+
+  const created = await findVideo(id);
+  expect(created).toMatchObject({ id, userId: "u1" });
+  expect(created!.createdAt.getFullYear()).toBeGreaterThan(2000);
+  expect(await findVideo("elsewhere1")).toBeNull();
+});
+
 test("Confirm upload refuses a stored file whose size doesn't match, and deletes what arrived", async () => {
   const { storage, objects } = fakeStorage();
   const { id } = await startUpload(storage, upload);

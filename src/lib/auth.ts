@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { admin, username } from "better-auth/plugins";
+import { admin, bearer, username } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
@@ -11,7 +11,8 @@ export const auth = betterAuth({
   emailAndPassword: { enabled: true, disableSignUp: true },
   // No session cookie cache: the session is read from the database once per request, so a new password,
   // a removed User or a changed role signs them out at once rather than after the cache expires.
-  plugins: [username(), admin(), nextCookies()],
+  // bearer(): the Desktop App sends its session token as `Authorization: Bearer`, since it has no cookie jar.
+  plugins: [username(), admin(), bearer(), nextCookies()],
 });
 
 // shortcut: Better Auth requires an email, so Users get a placeholder on the reserved .invalid TLD; replace if email login is ever added.

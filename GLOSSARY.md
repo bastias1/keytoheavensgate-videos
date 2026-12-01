@@ -29,3 +29,9 @@ _Avoid_: Public link, permalink
 **Embed**:
 The preview Discord draws in chat when a Share Link is posted.
 _Avoid_: Card, preview, unfurl
+
+## Apps
+
+**Desktop App**:
+The Windows program a User installs to send Videos to Heavensgate from the right-click menu, which copies the Share Link to the clipboard.
+_Avoid_: Uploader, client, Windows tool
