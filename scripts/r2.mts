@@ -1,6 +1,6 @@
 // R2 helper (ticket 01). Reads R2_* and APP_URL from .env.local.
 //   npm run r2 -- cors              allow browser PUT uploads from APP_URL and localhost:3000
-//   npm run r2 -- put <file> [key]  upload with the right Content-Type (multipart, so >300 MB works)
+//   npm run r2 -- put <file> [key]  upload .mp4/.jpg/.exe with the right Content-Type (multipart, so >300 MB works)
 //   npm run r2 -- rm <key>...       delete objects
 import { createReadStream, statSync } from "node:fs";
 import { basename, extname } from "node:path";
@@ -15,7 +15,13 @@ const s3 = new S3Client({
   endpoint: `https://${[env("R2_ACCOUNT_ID"), process.env.R2_JURISDICTION].filter(Boolean).join(".")}.r2.cloudflarestorage.com`,
   credentials: { accessKeyId: env("R2_ACCESS_KEY_ID"), secretAccessKey: env("R2_SECRET_ACCESS_KEY") },
 });
-const contentTypes: Record<string, string> = { ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
+const contentTypes: Record<string, string> = {
+  ".mp4": "video/mp4",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  // The Desktop App's installer (desktop/release.ps1).
+  ".exe": "application/vnd.microsoft.portable-executable",
+};
 
 const [command, ...args] = process.argv.slice(2);
 if (command === "cors") {
@@ -40,11 +46,18 @@ if (command === "cors") {
 } else if (command === "put" && args[0]) {
   const [file, key = basename(file)] = args;
   const contentType = contentTypes[extname(file).toLowerCase()];
-  if (!contentType) throw new Error(`Unknown file type: ${file} (expected .mp4 or .jpg)`);
+  if (!contentType) throw new Error(`Unknown file type: ${file} (expected .mp4, .jpg or .exe)`);
   const size = statSync(file).size;
   const upload = new Upload({
     client: s3,
-    params: { Bucket: bucket, Key: key, Body: createReadStream(file), ContentType: contentType },
+    params: {
+      Bucket: bucket,
+      Key: key,
+      Body: createReadStream(file),
+      ContentType: contentType,
+      // A new release replaces the installer under the same key, so the CDN mustn't keep serving the old one.
+      CacheControl: contentType === contentTypes[".exe"] ? "no-cache" : undefined,
+    },
   });
   upload.on("httpUploadProgress", (p) => process.stdout.write(`\r${Math.round(((p.loaded ?? 0) / size) * 100)}%`));
   await upload.done();
