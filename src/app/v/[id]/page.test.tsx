@@ -1,10 +1,12 @@
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 import { db } from "@/db";
 import { user, video } from "@/db/schema";
 import NotFound from "./not-found";
 import SharePage from "./page";
+
+vi.mock("@/lib/session", () => ({ getSession: async () => null }));
 
 const render = async (id: string) => renderToStaticMarkup(await SharePage({ params: Promise.resolve({ id }) }));
 
@@ -34,8 +36,12 @@ test("a Share Page carries the Embed tags for its Video and shows the title and 
     expect(html).toContain(tag);
   expect(html).toContain("<h1");
   expect(html).toContain(">Clutch 1v3</h1>");
-  expect(html).toMatch(new RegExp(`<video[^>]*controls[^>]*poster="${thumb}"[^>]*src="${file}"`));
+  expect(html).toMatch(new RegExp(`<video[^>]*src="${file}"[^>]*poster="${thumb}"`));
+  // Volume, speed and fullscreen appear only in the browser, once the skin knows the device supports them.
+  for (const control of ["Play", "Seek"]) expect(html).toContain(`aria-label="${control}"`);
+  expect(html).toMatch(/<button[^>]*>.*Share.*<\/button>/);
   expect(html).not.toContain("ayrton");
+  expect(html).not.toContain('aria-label="Main"'); // visitors who aren't logged in get no nav
 });
 
 test("a large vertical Video keeps its shape at half size", async () => {

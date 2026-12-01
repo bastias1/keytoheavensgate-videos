@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { deleteVideoAction } from "@/app/actions";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 
 /** `owner` and `createdAt` are shown in the Admin's list of every Video. */
@@ -24,12 +26,10 @@ export function VideoList({ videos, empty = "No Videos yet. Upload one above." }
 }
 
 function VideoRow({ video }: { video: ListedVideo }) {
-  const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function remove() {
-    if (!confirm(`Delete "${video.title}"? Its Share Link will stop working.`)) return;
     setDeleting(true);
     setError(null);
     try {
@@ -74,19 +74,24 @@ function VideoRow({ video }: { video: ListedVideo }) {
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(`${location.origin}/v/${video.id}`);
-              setCopied(true);
+              toast.success("Link copied");
             } catch {
               setError("Couldn't copy. Open the Video and copy its address instead.");
             }
           }}
         >
-          <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
+          Copy link
           <span className="sr-only"> for {video.title}</span>
         </Button>
-        <Button variant="destructive" disabled={deleting} onClick={remove}>
-          {deleting ? "Deleting…" : "Delete"}
-          <span className="sr-only"> {video.title}</span>
-        </Button>
+        <ConfirmButton
+          label="Delete"
+          target={video.title}
+          title={`Delete "${video.title}"?`}
+          description="Its Share Link will stop working."
+          pending={deleting}
+          pendingLabel="Deleting…"
+          onConfirm={remove}
+        />
       </div>
     </li>
   );
