@@ -191,12 +191,12 @@ export function Sky() {
 
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let time = 20;
-    const par = { x: 0, y: 0, tx: 0, ty: 0 };
+    const par = { x: 0, tx: 0 }; // side to side only
 
     const draw = () => {
       gl.uniform2f(U("uRes"), canvas.width, canvas.height);
       gl.uniform1f(U("uTime"), time);
-      gl.uniform2f(U("uPar"), par.x / innerHeight, par.y / innerHeight);
+      gl.uniform2f(U("uPar"), par.x / innerHeight, 0);
       gl.uniform1f(U("uDim"), dimRef.current);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
@@ -212,7 +212,6 @@ export function Sky() {
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return; // touch screens get no parallax
       par.tx = -(e.clientX / innerWidth - 0.5) * 2 * PARALLAX_PX;
-      par.ty = (e.clientY / innerHeight - 0.5) * 2 * PARALLAX_PX;
     };
 
     let frameId = 0;
@@ -225,7 +224,6 @@ export function Sky() {
       time += dt * SPEED * Math.max(0.25, 1 - 0.5 * dimRef.current);
       const k = 1 - Math.exp(-dt / 0.35); // the parallax settles in about a second
       par.x += (par.tx - par.x) * k;
-      par.y += (par.ty - par.y) * k;
       draw();
     };
 
