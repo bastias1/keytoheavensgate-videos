@@ -34,11 +34,14 @@ export function VideoFilters({ usernames, current }: { usernames: string[]; curr
   const names = shown.user && !usernames.includes(shown.user) ? [shown.user, ...usernames] : usernames;
   const items = [{ value: null, label: "Everyone" }, ...names.map((u) => ({ value: u, label: u }))];
   return (
-    <div className="glass mb-6 flex flex-wrap items-end gap-4 rounded-3xl p-4">
-      <div className="flex flex-col gap-2">
-        <Label id="filter-user">User</Label>
+    // The Nav's glass pill, stretched across the column; stacks on narrow screens.
+    <div role="group" aria-label="Filter Videos" className="glass mb-6 flex flex-col gap-1 rounded-3xl p-1.5 text-sm sm:flex-row sm:rounded-full">
+      <Segment active={!!shown.user}>
+        <Label id="filter-user" className={label}>
+          User
+        </Label>
         <Select items={items} value={shown.user ?? null} onValueChange={(user) => set({ user: user ?? undefined })}>
-          <SelectTrigger aria-labelledby="filter-user" className="min-w-40">
+          <SelectTrigger aria-labelledby="filter-user" className={`${control} w-full`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -49,15 +52,35 @@ export function VideoFilters({ usernames, current }: { usernames: string[]; curr
             ))}
           </SelectContent>
         </Select>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="filter-from">From</Label>
-        <Input id="filter-from" type="date" value={shown.from ?? ""} max={shown.to} onChange={(e) => set({ from: e.target.value })} />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="filter-to">To</Label>
-        <Input id="filter-to" type="date" value={shown.to ?? ""} min={shown.from} onChange={(e) => set({ to: e.target.value })} />
-      </div>
+      </Segment>
+      <Segment active={!!shown.from}>
+        <Label htmlFor="filter-from" className={label}>
+          From
+        </Label>
+        <Input id="filter-from" type="date" className={control} value={shown.from ?? ""} max={shown.to} onChange={(e) => set({ from: e.target.value })} />
+      </Segment>
+      <Segment active={!!shown.to}>
+        <Label htmlFor="filter-to" className={label}>
+          To
+        </Label>
+        <Input id="filter-to" type="date" className={control} value={shown.to ?? ""} min={shown.from} onChange={(e) => set({ to: e.target.value })} />
+      </Segment>
+    </div>
+  );
+}
+
+// Fixed width when stacked, so the three controls line up.
+const label = "w-10 shrink-0 font-normal text-muted-foreground sm:w-auto";
+// Borderless, so the segment's pill is the only shape; the segment shows keyboard focus instead.
+const control = "h-8 min-w-0 flex-1 rounded-full border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent";
+
+/** One filter in the bar: hovers like a Nav link and, when set, is filled like the Nav's current page. */
+function Segment({ active, children }: { active: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      className={`flex min-w-0 flex-1 items-center gap-3 rounded-full pr-3 pl-4 transition-colors hover:bg-white/50 has-focus-visible:ring-2 has-focus-visible:ring-ring/50 ${active ? "bg-white/60 font-medium" : ""}`}
+    >
+      {children}
     </div>
   );
 }
