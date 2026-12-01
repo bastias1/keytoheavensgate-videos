@@ -19,7 +19,7 @@ const contentTypes: Record<string, string> = {
   ".mp4": "video/mp4",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
-  // The Desktop App's installer (desktop/release.ps1).
+  // The Desktop App's installer (release.ps1 in bastias1/keytoheavensgate-video-desktop).
   ".exe": "application/vnd.microsoft.portable-executable",
 };
 

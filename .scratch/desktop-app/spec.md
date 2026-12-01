@@ -10,7 +10,7 @@ Sharing a Video takes too many steps. A User has to open the site, sign in if th
 
 Two parts:
 
-- **The Desktop App** (`desktop/`, later its own repository, Tauri): an installer adds **Send to Heavensgate** to the Windows right-click menu for `.mp4` and `.mkv` files. Choosing it checks each file, remuxes `.mkv` to `.mp4`, uploads it with a progress window and copies the Share Links to the clipboard. A Start menu shortcut opens a small window for signing in and out. Its windows use the site's look.
+- **The Desktop App** (its own repository, [bastias1/keytoheavensgate-video-desktop](https://github.com/bastias1/keytoheavensgate-video-desktop), Tauri): an installer adds **Send to Heavensgate** to the Windows right-click menu for `.mp4` and `.mkv` files. Choosing it checks each file, remuxes `.mkv` to `.mp4`, uploads it with a progress window and copies the Share Links to the clipboard. A Start menu shortcut opens a small window for signing in and out. Its windows use the site's look.
 - **The site** (this repository): a "Remember me" checkbox on sign-in that keeps a session alive as long as it's used, an upload API the Desktop App can call with a bearer token, and a download link on the Settings page.
 
 The decisions behind this are in `docs/adr/0003-desktop-app-checks-and-remuxes-on-the-users-pc.md`. See `GLOSSARY.md` for the vocabulary (User, Admin, Video, Share Link, Desktop App).
@@ -78,7 +78,7 @@ The decisions behind this are in `docs/adr/0003-desktop-app-checks-and-remuxes-o
 
 ### Desktop App repository
 
-- `desktop/` in this repository for now, moving to its own repository later: Tauri 2 with a Vite + React + TypeScript front end. It is a standalone project (own `package.json`, lockfile, configs) and never imports from the site: anything shared (`globals.css`, `upload-check.ts`, `makeThumbnail`) is copied. The site's TypeScript, ESLint and Vitest configs ignore `desktop/`.
+- Its own repository, `bastias1/keytoheavensgate-video-desktop` (it started in `desktop/` here and moved with its history): Tauri 2 with a Vite + React + TypeScript front end. It is a standalone project (own `package.json`, lockfile, configs) and never imports from the site: anything shared (`globals.css`, `upload-check.ts`, `makeThumbnail`) is copied.
 - **Look:** copy the site's `src/app/globals.css` (theme tokens, fonts, `glass`) and add the same shadcn/ui components with `npx shadcn@latest add`. No `Sky` background. The copy is one-off; drift from the site is accepted.
 - **Build-time constants:** the site's base URL and the app version (from `src-tauri/Cargo.toml`, which the installer also uses).
 
