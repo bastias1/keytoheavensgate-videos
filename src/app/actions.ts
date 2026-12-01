@@ -4,7 +4,7 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminRefused, createUser, removeUser, setPassword } from "@/lib/admin";
+import { AdminRefused, createUser, removeUser, setNewPassword } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { r2 } from "@/lib/r2";
 import { requireSession } from "@/lib/session";
@@ -54,7 +54,7 @@ export async function deleteVideoAction(id: string) {
     return {};
   });
   revalidatePath("/");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return result;
 }
 
@@ -87,7 +87,7 @@ async function asAdmin(run: (headers: Headers) => Promise<unknown>, done: string
     if (e instanceof AdminRefused) return { ok: false, message: e.message };
     throw e;
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: done };
 }
 
@@ -96,8 +96,14 @@ export async function createUserAction(_prev: AdminResult, form: FormData) {
   return asAdmin((h) => createUser(h, username, String(form.get("password") ?? "")), `Created ${username.trim()}.`);
 }
 
-export async function setPasswordAction(userId: string, _prev: AdminResult, form: FormData) {
-  return asAdmin((h) => setPassword(h, userId, String(form.get("password") ?? "")), "Password set.");
+/** The generated password goes back only in this response; it is never stored or logged. */
+export async function setNewPasswordAction(userId: string): Promise<{ ok: true; password: string } | { ok: false; message: string }> {
+  try {
+    return { ok: true, password: await setNewPassword(await headers(), userId) };
+  } catch (e) {
+    if (e instanceof AdminRefused) return { ok: false, message: e.message };
+    throw e;
+  }
 }
 
 export async function removeUserAction(userId: string) {
