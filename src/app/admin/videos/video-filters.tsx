@@ -1,9 +1,12 @@
 "use client";
 
+import { CalendarIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type Filters = { user?: string; from?: string; to?: string };
@@ -53,19 +56,82 @@ export function VideoFilters({ usernames, current }: { usernames: string[]; curr
           </SelectContent>
         </Select>
       </Segment>
-      <Segment active={!!shown.from}>
-        <Label htmlFor="filter-from" className={label}>
-          From
-        </Label>
-        <Input id="filter-from" type="date" className={control} value={shown.from ?? ""} max={shown.to} onChange={(e) => set({ from: e.target.value })} />
-      </Segment>
-      <Segment active={!!shown.to}>
-        <Label htmlFor="filter-to" className={label}>
-          To
-        </Label>
-        <Input id="filter-to" type="date" className={control} value={shown.to ?? ""} min={shown.from} onChange={(e) => set({ to: e.target.value })} />
-      </Segment>
+      <DateFilter name="from" label="From" value={shown.from} other={toDate(shown.to)} disabled={(d) => d > toDate(shown.to)!} onChange={(from) => set({ from })} />
+      <DateFilter name="to" label="To" value={shown.to} other={toDate(shown.from)} disabled={(d) => d < toDate(shown.from)!} onChange={(to) => set({ to })} />
     </div>
+  );
+}
+
+/** A `YYYY-MM-DD` day as local midnight, or undefined. */
+function toDate(day?: string) {
+  const [y, m, d] = (day ?? "").split("-").map(Number);
+  return y && m && d ? new Date(y, m - 1, d) : undefined;
+}
+const toDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+type DateFilterProps = {
+  name: string;
+  label: string;
+  value?: string;
+  /** The other end of the range: the calendar opens on its month when this one is empty. */
+  other?: Date;
+  /** Days that can't be picked, so From never falls after To. A comparison with undefined is false. */
+  disabled: (day: Date) => boolean;
+  onChange: (day: string | undefined) => void;
+};
+
+/** A day filter: the Segment opens a calendar in the site's glass look. */
+function DateFilter({ name, label: text, value, other, disabled, onChange }: DateFilterProps) {
+  const [open, setOpen] = useState(false);
+  const date = toDate(value);
+  const id = `filter-${name}`;
+  return (
+    <Segment active={!!date}>
+      <Label id={`${id}-label`} htmlFor={id} className={label}>
+        {text}
+      </Label>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          id={id}
+          aria-labelledby={`${id}-label ${id}-value`}
+          className={`${control} flex cursor-pointer items-center justify-between gap-2 text-left outline-none ${date ? "" : "text-muted-foreground"}`}
+        >
+          {/* The browser's locale, which may differ from the server's. */}
+          <span id={`${id}-value`} suppressHydrationWarning>
+            {date ? date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Any day"}
+          </span>
+          <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
+        </PopoverTrigger>
+        <PopoverContent align="start" sideOffset={10} className="glass w-auto gap-0 rounded-3xl bg-white/80 p-2 ring-0">
+          <Calendar
+            mode="single"
+            autoFocus
+            selected={date}
+            defaultMonth={date ?? other}
+            disabled={disabled}
+            onSelect={(picked) => {
+              onChange(picked && toDay(picked));
+              setOpen(false);
+            }}
+            className="bg-transparent [--cell-radius:9999px] [--cell-size:--spacing(9)]"
+          />
+          {date && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mx-2 mb-1 self-end rounded-full"
+              onClick={() => {
+                onChange(undefined);
+                setOpen(false);
+              }}
+            >
+              Clear {text.toLowerCase()} date
+            </Button>
+          )}
+        </PopoverContent>
+      </Popover>
+    </Segment>
   );
 }
 
