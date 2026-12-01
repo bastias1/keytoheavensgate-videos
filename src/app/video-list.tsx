@@ -45,7 +45,8 @@ function VideoRow({ video }: { video: ListedVideo }) {
     <li className="glass flex flex-wrap items-center gap-4 rounded-3xl p-3">
       {/* eslint-disable-next-line @next/next/no-img-element -- served straight from R2, no optimisation needed */}
       <img src={video.thumbnailUrl} alt="" loading="lazy" className="h-16 w-28 shrink-0 rounded-2xl bg-black object-cover" />
-      <div className="min-w-0 flex-1">
+      {/* A minimum width, so on a phone the buttons wrap below instead of squeezing the title. */}
+      <div className="min-w-40 flex-1">
         <a href={`/v/${video.id}`} className="block truncate text-lg font-light hover:underline">
           {video.title}
         </a>
@@ -68,7 +69,7 @@ function VideoRow({ video }: { video: ListedVideo }) {
           </p>
         )}
       </div>
-      <div className="flex gap-2">
+      <div className="ml-auto flex gap-2">
         <Button
           variant="outline"
           onClick={async () => {

@@ -9,7 +9,7 @@ A person with an account, created for them by an Admin. Every User can upload Vi
 _Avoid_: Member, uploader, account
 
 **Admin**:
-A User who can also create and remove other Users, set their passwords, and delete any Video. There is no self-registration.
+A User who can also create and remove other Users, give a User a new password the app generates (signing them out everywhere), and delete any Video. There is no self-registration.
 _Avoid_: Owner, superuser
 
 ## Videos
