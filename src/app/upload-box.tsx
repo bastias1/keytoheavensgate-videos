@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { confirmVideoUpload, startVideoUpload } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { checkFile } from "@/lib/upload-check";
 
 type Status =
@@ -17,7 +19,6 @@ export function UploadBox() {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<Status>({ step: "idle" });
-  const [copied, setCopied] = useState(false);
 
   const defaultTitle = (picked: File) => picked.name.replace(/\.[^.]+$/, "").slice(0, 100);
 
@@ -50,7 +51,6 @@ export function UploadBox() {
       if (!confirmed.ok) return setStatus({ step: "error", message: confirmed.error });
       setStatus({ step: "done", link: `${location.origin}/v/${confirmed.id}` });
       setFile(null);
-      setCopied(false);
     } catch (err) {
       setStatus({ step: "error", message: err instanceof Error ? err.message : "Upload failed. Please try again." });
     }
@@ -93,7 +93,7 @@ export function UploadBox() {
             {status.progress !== undefined && ` ${Math.round(status.progress * 100)}%`}
           </span>
           {status.progress !== undefined && (
-            <progress value={status.progress} max={1} aria-label="Upload progress" className="h-2 w-full overflow-hidden rounded-full accent-primary" />
+            <Progress value={status.progress * 100} aria-label="Upload progress" />
           )}
         </div>
       )}
@@ -113,11 +113,15 @@ export function UploadBox() {
               type="button"
               variant="outline"
               onClick={async () => {
-                await navigator.clipboard.writeText(status.link);
-                setCopied(true);
+                try {
+                  await navigator.clipboard.writeText(status.link);
+                  toast.success("Link copied");
+                } catch {
+                  toast.error("Couldn't copy. Select the link and copy it instead.");
+                }
               }}
             >
-              {copied ? "Copied" : "Copy"}
+              Copy
             </Button>
           </div>
         </div>

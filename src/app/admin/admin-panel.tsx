@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createUserAction, removeUserAction, setPasswordAction } from "@/app/actions";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,7 +58,6 @@ function UserRow({ user }: { user: ListedUser }) {
   const [error, setError] = useState<string | null>(null);
 
   async function remove() {
-    if (!confirm(`Remove ${user.username}? All their Videos are deleted and their Share Links stop working.`)) return;
     setRemoving(true);
     setError(null);
     try {
@@ -79,10 +79,15 @@ function UserRow({ user }: { user: ListedUser }) {
           {user.isYou && <span className="ml-2 text-sm text-muted-foreground">(you)</span>}
         </span>
         {!user.isYou && (
-          <Button variant="destructive" disabled={removing} onClick={remove}>
-            {removing ? "Removing…" : "Remove"}
-            <span className="sr-only"> {user.username}</span>
-          </Button>
+          <ConfirmButton
+            label="Remove"
+            target={user.username}
+            title={`Remove ${user.username}?`}
+            description="All their Videos are deleted and their Share Links stop working."
+            pending={removing}
+            pendingLabel="Removing…"
+            onConfirm={remove}
+          />
         )}
       </div>
       <form action={action} className="flex flex-wrap items-end gap-2">
