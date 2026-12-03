@@ -176,8 +176,9 @@ export function Sky() {
 
   useEffect(() => {
     const canvas = canvasRef.current!;
-    // No WebGL: the CSS gradient on <body> stays as the background.
-    const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
+    // No WebGL, or only a software renderer such as SwiftShader when hardware acceleration is off:
+    // the CSS gradient on <body> stays as the background.
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: false, failIfMajorPerformanceCaveat: true });
     if (!gl) return;
     const program = createProgram(gl);
     if (!program) return;
