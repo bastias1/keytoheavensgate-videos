@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { Refused } from "@/lib/refused";
+import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
 import { confirmUpload, startUpload, type Storage, type Upload } from "@/lib/videos";
 
 // The upload API the Desktop App calls with its bearer token (spec: .scratch/desktop-app). Each handler takes a
@@ -18,10 +19,15 @@ function supported(request: Request) {
 }
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
+const OUTDATED = "Download the new version from Desktop App on the website.";
+
+/** The Upload Limits (ADR 0006). No session needed; `maxSeconds` is null while there is no length limit. */
+export const handleDesktopLimits = (request: Request) =>
+  supported(request) ? Response.json({ maxBytes: MAX_VIDEO_BYTES, maxSeconds: null }) : refuse(426, OUTDATED);
 
 /** Checks the version and session, parses the JSON object body, and turns a Refused into a 400. */
 async function desktopRoute(request: Request, run: (body: Record<string, unknown>, userId: string) => Promise<unknown>) {
-  if (!supported(request)) return refuse(426, "Download the new version from Desktop App on the website.");
+  if (!supported(request)) return refuse(426, OUTDATED);
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return refuse(401, "Sign in again.");
   const body: unknown = await request.json().catch(() => null);

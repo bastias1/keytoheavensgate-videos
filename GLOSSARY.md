@@ -34,6 +34,10 @@ _Avoid_: Public link, permalink
 The preview Discord draws in chat when a Share Link is posted.
 _Avoid_: Card, preview, unfurl
 
+**Upload Limits**:
+The largest size and longest length a Video may have. The site sets them; the Desktop App asks the site for them.
+_Avoid_: Caps, quotas, max size
+
 ## Site
 
 **Front Page**:
