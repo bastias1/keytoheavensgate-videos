@@ -55,7 +55,7 @@ test("a supported Desktop App gets the Upload Limits without signing in; an outd
   const res = await limits(MIN_DESKTOP_APP_VERSION);
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ maxBytes: MAX_VIDEO_BYTES, maxSeconds: null });
-  expect((await limits("0.0.9")).status).toBe(426);
+  expect((await limits("0.1.0")).status).toBe(426);
 });
 
 test("a Desktop App without a session is told to sign in again", async () => {
@@ -68,12 +68,12 @@ test("a Desktop App without a session is told to sign in again", async () => {
   expect(await res.json()).toEqual({ error: "Sign in again." });
 });
 
-test.each(["0.0.9", "0.0.10", "not-a-version"])("a Desktop App at version %s is told to update", async (version) => {
+test.each(["0.1.0", "0.1.10", "not-a-version"])("a Desktop App at version %s is told to update", async (version) => {
   const res = await handleDesktopStart(fakeStorage().storage, desktopRequest("/api/desktop/start", upload, { version }));
   expect(res.status).toBe(426);
 });
 
-test.each(["0.1.1", "0.10.0", "1.0.0"])("a Desktop App at the newer version %s is served", async (version) => {
+test.each(["0.2.1", "0.10.0", "1.0.0"])("a Desktop App at the newer version %s is served", async (version) => {
   const token = await desktopSignIn(`newer_${version.replaceAll(".", "_")}`);
   const res = await handleDesktopStart(fakeStorage().storage, desktopRequest("/api/desktop/start", upload, { version, token }));
   expect(res.status).toBe(200);

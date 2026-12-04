@@ -3,6 +3,7 @@ import { logout } from "@/app/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { isAdmin } from "@/lib/auth";
+import { LATEST_DESKTOP_APP_VERSION } from "@/lib/desktop";
 import { getSession } from "@/lib/session";
 import { mediaUrl } from "@/lib/videos";
 import { NavLink, navItem } from "./nav-link";
@@ -54,7 +55,7 @@ function DesktopAppDialog() {
           The first time, Windows says <span className="text-foreground">“Windows protected your PC”</span>. Choose{" "}
           <span className="text-foreground">More info → Run anyway</span>.
         </p>
-        <a href={mediaUrl("desktop/Heavensgate-Setup.exe")} className={buttonVariants()}>
+        <a href={mediaUrl(`desktop/Heavensgate-Setup-${LATEST_DESKTOP_APP_VERSION}.exe`)} className={buttonVariants()}>
           Download for Windows
         </a>
       </DialogContent>
