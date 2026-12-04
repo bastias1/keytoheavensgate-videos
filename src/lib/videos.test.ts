@@ -3,26 +3,8 @@ import { beforeAll, expect, test } from "vitest";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
-import { confirmUpload, deleteVideo, findVideo, listVideos, startUpload, type Storage } from "@/lib/videos";
-
-/** Storage that keeps object sizes in memory and records what each signed URL allows. */
-function fakeStorage() {
-  const objects = new Map<string, number>();
-  const signed = new Map<string, { contentType: string; size?: number }>();
-  const storage: Storage = {
-    async signPut(key, contentType, size?: number) {
-      signed.set(key, { contentType, size });
-      return `https://r2.test/${key}?signed`;
-    },
-    async sizeOf(key) {
-      return objects.get(key) ?? null;
-    },
-    async remove(keys) {
-      for (const key of keys) objects.delete(key);
-    },
-  };
-  return { storage, objects, signed };
-}
+import { confirmUpload, deleteVideo, deleteVideosOf, findVideo, listVideos, startUpload } from "@/lib/videos";
+import { fakeStorage, uploaded } from "@/test/fake-storage";
 
 const upload = { title: "Clutch 1v3", size: 20_000_000, width: 1920, height: 1080, duration: 20.3 };
 
@@ -60,21 +42,34 @@ test("every upload gets a different ID", async () => {
 });
 
 test("Confirm upload creates the Video once both objects arrived at the declared size", async () => {
-  const { storage, objects } = fakeStorage();
-  const { id } = await startUpload(storage, upload);
-  objects.set(`${id}/video.mp4`, upload.size);
-  objects.set(`${id}/thumb.jpg`, 50_000);
+  const { storage, put } = fakeStorage();
+  const { id, fileUrl, thumbnailUrl } = await startUpload(storage, upload);
+  put(fileUrl, upload.size);
+  put(thumbnailUrl, 50_000);
 
   await confirmUpload(storage, "u1", id, upload);
 
   expect(await findVideo(id)).toMatchObject({ id, userId: "u1", ...upload });
 });
 
+test("a Video's file and thumbnail are served from the media host where their uploads went", async () => {
+  const { storage, put } = fakeStorage();
+  const started = await startUpload(storage, upload);
+  put(started.fileUrl, upload.size);
+  put(started.thumbnailUrl, 50_000);
+  await confirmUpload(storage, "u1", started.id, upload);
+
+  const found = await findVideo(started.id);
+  expect(found!.fileUrl).toBe(`https://videos-cdn.keytoheavensgate.me${new URL(started.fileUrl).pathname}`);
+  expect(found!.thumbnailUrl).toBe(`https://videos-cdn.keytoheavensgate.me${new URL(started.thumbnailUrl).pathname}`);
+  expect((await listVideos("u1")).find((v) => v.id === started.id)).toEqual(found);
+});
+
 test("Confirm upload ignores extra fields slipped into the upload, such as another owner", async () => {
-  const { storage, objects } = fakeStorage();
-  const { id } = await startUpload(storage, upload);
-  objects.set(`${id}/video.mp4`, upload.size);
-  objects.set(`${id}/thumb.jpg`, 50_000);
+  const { storage, put } = fakeStorage();
+  const { id, fileUrl, thumbnailUrl } = await startUpload(storage, upload);
+  put(fileUrl, upload.size);
+  put(thumbnailUrl, 50_000);
   const tampered = { ...upload, id: "elsewhere1", userId: "u2", createdAt: new Date("2000-01-01") };
 
   await confirmUpload(storage, "u1", id, tampered);
@@ -86,10 +81,10 @@ test("Confirm upload ignores extra fields slipped into the upload, such as anoth
 });
 
 test("Confirm upload refuses a stored file whose size doesn't match, and deletes what arrived", async () => {
-  const { storage, objects } = fakeStorage();
-  const { id } = await startUpload(storage, upload);
-  objects.set(`${id}/video.mp4`, upload.size + 1);
-  objects.set(`${id}/thumb.jpg`, 50_000);
+  const { storage, objects, put } = fakeStorage();
+  const { id, fileUrl, thumbnailUrl } = await startUpload(storage, upload);
+  put(fileUrl, upload.size + 1);
+  put(thumbnailUrl, 50_000);
 
   await expect(confirmUpload(storage, "u1", id, upload)).rejects.toThrow();
   expect(objects.size).toBe(0);
@@ -97,9 +92,9 @@ test("Confirm upload refuses a stored file whose size doesn't match, and deletes
 });
 
 test("Confirm upload refuses when the thumbnail is missing, and deletes the file", async () => {
-  const { storage, objects } = fakeStorage();
-  const { id } = await startUpload(storage, upload);
-  objects.set(`${id}/video.mp4`, upload.size);
+  const { storage, objects, put } = fakeStorage();
+  const { id, fileUrl } = await startUpload(storage, upload);
+  put(fileUrl, upload.size);
 
   await expect(confirmUpload(storage, "u1", id, upload)).rejects.toThrow();
   expect(objects.size).toBe(0);
@@ -112,24 +107,16 @@ test("Confirm upload refuses an ID that isn't a Video ID", async () => {
 });
 
 test("Confirm upload with an existing Video's ID refuses and leaves that Video's files alone", async () => {
-  const { storage, objects } = fakeStorage();
-  const { id } = await startUpload(storage, upload);
-  objects.set(`${id}/video.mp4`, upload.size);
-  objects.set(`${id}/thumb.jpg`, 50_000);
+  const { storage, objects, put } = fakeStorage();
+  const { id, fileUrl, thumbnailUrl } = await startUpload(storage, upload);
+  put(fileUrl, upload.size);
+  put(thumbnailUrl, 50_000);
   await confirmUpload(storage, "u1", id, upload);
 
   await expect(confirmUpload(storage, "u2", id, { ...upload, size: 1 })).rejects.toThrow();
   expect(objects.size).toBe(2);
   expect(await findVideo(id)).toMatchObject({ userId: "u1" });
 });
-
-/** Uploads and confirms a Video for this User, as the browser would. */
-async function uploaded(fake: ReturnType<typeof fakeStorage>, userId: string, title = upload.title) {
-  const { id } = await startUpload(fake.storage, upload);
-  fake.objects.set(`${id}/video.mp4`, upload.size);
-  fake.objects.set(`${id}/thumb.jpg`, 50_000);
-  return confirmUpload(fake.storage, userId, id, { ...upload, title });
-}
 
 test("listing returns only the session User's Videos, newest first", async () => {
   const fake = fakeStorage();
@@ -168,4 +155,17 @@ test("an Admin can delete another User's Video", async () => {
 
   expect(fake.objects.size).toBe(0);
   expect(await findVideo(id)).toBeNull();
+});
+
+test("deleting a User's Videos removes their objects and records and leaves other Users' alone", async () => {
+  const fake = fakeStorage();
+  const [a, b] = [await uploaded(fake, "u2"), await uploaded(fake, "u2")];
+  const kept = await uploaded(fake, "u1");
+
+  await deleteVideosOf(fake.storage, "u2");
+
+  expect(await findVideo(a.id)).toBeNull();
+  expect(await findVideo(b.id)).toBeNull();
+  expect(fake.objects.size).toBe(2);
+  expect(await findVideo(kept.id)).not.toBeNull();
 });

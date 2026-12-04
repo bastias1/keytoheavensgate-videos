@@ -4,6 +4,7 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { videosChanged } from "@/app/videos-changed";
 import { type Admin, AdminRefused, adminFrom, createUser, removeUser, setNewPassword } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { r2 } from "@/lib/r2";
@@ -48,7 +49,7 @@ export async function startVideoUpload(upload: Upload) {
 export async function confirmVideoUpload(id: string, upload: Upload) {
   const { user } = await requireSession();
   const result = await refusable(async () => ({ id: (await confirmUpload(r2, user.id, id, upload)).id }));
-  revalidatePath("/");
+  videosChanged();
   return result;
 }
 
@@ -58,8 +59,7 @@ export async function deleteVideoAction(id: string) {
     await deleteVideo(r2, user, id);
     return {};
   });
-  revalidatePath("/");
-  revalidatePath("/admin", "layout");
+  videosChanged();
   return result;
 }
 

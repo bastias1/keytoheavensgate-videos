@@ -3,7 +3,6 @@ import { VideoList } from "@/app/video-list";
 import { PendingList } from "@/components/loading";
 import { listAllVideos, listUsernames, VIDEOS_PER_PAGE } from "@/lib/admin";
 import { requireAdmin } from "@/lib/session";
-import { mediaUrl, thumbnailKey } from "@/lib/videos";
 import { Pager } from "../pager";
 import { VideoFilters } from "./video-filters";
 
@@ -38,13 +37,13 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
           </p>
         ) : (
           <VideoList
-            videos={videos.map((v) => ({
-              id: v.id,
-              title: v.title,
-              duration: v.duration,
-              thumbnailUrl: mediaUrl(thumbnailKey(v.id)),
-              owner: v.owner ?? undefined,
-              createdAt: v.createdAt,
+            videos={videos.map(({ id, title, duration, thumbnailUrl, owner, createdAt }) => ({
+              id,
+              title,
+              duration,
+              thumbnailUrl,
+              owner: owner ?? undefined,
+              createdAt,
             }))}
           />
         )}

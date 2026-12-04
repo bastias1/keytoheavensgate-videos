@@ -5,35 +5,11 @@ import { db } from "@/db";
 import { video } from "@/db/schema";
 import { type Admin, adminFrom, createUser, listAllVideos, listUsers, removeUser, setNewPassword } from "@/lib/admin";
 import { auth, placeholderEmail } from "@/lib/auth";
-import { confirmUpload, findVideo, startUpload, type Storage } from "@/lib/videos";
-
-function fakeStorage() {
-  const objects = new Map<string, number>();
-  const storage: Storage = {
-    async signPut(key) {
-      return `https://r2.test/${key}`;
-    },
-    async sizeOf(key) {
-      return objects.get(key) ?? null;
-    },
-    async remove(keys) {
-      for (const key of keys) objects.delete(key);
-    },
-  };
-  return { storage, objects };
-}
-
-const upload = { title: "Clutch", size: 1000, width: 1920, height: 1080, duration: 5 };
-
-async function uploaded(fake: ReturnType<typeof fakeStorage>, userId: string) {
-  const { id } = await startUpload(fake.storage, upload);
-  fake.objects.set(`${id}/video.mp4`, upload.size);
-  fake.objects.set(`${id}/thumb.jpg`, 50);
-  return confirmUpload(fake.storage, userId, id, upload);
-}
+import { findVideo } from "@/lib/videos";
+import { type FakeStorage, fakeStorage, uploaded } from "@/test/fake-storage";
 
 /** An uploaded Video's id, with its upload time set to `iso`. */
-async function uploadedAt(fake: ReturnType<typeof fakeStorage>, userId: string, iso: string) {
+async function uploadedAt(fake: FakeStorage, userId: string, iso: string) {
   const { id } = await uploaded(fake, userId);
   await db.update(video).set({ createdAt: new Date(iso) }).where(eq(video.id, id));
   return id;
@@ -86,7 +62,8 @@ test("removing a User deletes their Videos and objects, and leaves other Users' 
 
   expect(await findVideo(a.id)).toBeNull();
   expect(await findVideo(b.id)).toBeNull();
-  expect([...fake.objects.keys()].sort()).toEqual([`${kept.id}/thumb.jpg`, `${kept.id}/video.mp4`]);
+  expect(fake.objects.size).toBe(2);
+  expect(await findVideo(kept.id)).not.toBeNull();
   expect((await listUsers(asBoss, 1)).users.map((u) => u.username)).not.toContain("leaver");
   await expect(auth.api.signInUsername({ body: { username: "leaver", password: "password123" } })).rejects.toThrow();
 });

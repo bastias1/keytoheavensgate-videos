@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { user, video } from "@/db/schema";
 import { auth, isAdmin, placeholderEmail } from "@/lib/auth";
-import { fileKey, listVideos, type Storage, thumbnailKey } from "@/lib/videos";
+import { deleteVideosOf, type Storage, withMediaUrls } from "@/lib/videos";
 
 // What only an Admin may do. Every function takes an Admin, which only adminFrom makes, so the role is checked
 // once per request; the Better Auth admin endpoints the changes call check it again.
@@ -68,10 +68,8 @@ export async function setNewPassword({ user: actor, headers }: Admin, userId: st
 export async function removeUser({ user: actor, headers }: Admin, storage: Storage, userId: string) {
   // Checked before touching storage, since Better Auth only refuses this after we'd have deleted the files.
   if (userId === actor.id) throw new AdminRefused("You can't remove yourself.");
-  const ids = (await listVideos(userId)).map((v) => v.id);
-  if (ids.length) await storage.remove(ids.flatMap((id) => [fileKey(id), thumbnailKey(id)]));
-  // Records right after their files, so a failed account removal can't leave Share Links to deleted files.
-  await db.delete(video).where(eq(video.userId, userId));
+  // Videos before the account, so a failed account removal can't leave Share Links to deleted files.
+  await deleteVideosOf(storage, userId);
   await refusedAs(() => auth.api.removeUser({ body: { userId }, headers }));
 }
 
@@ -132,7 +130,7 @@ export async function listAllVideos(_admin: Admin, { user: username, from, to, t
     .offset((page - 1) * VIDEOS_PER_PAGE);
   // Only an empty filtered page needs the extra query, to tell "no matches" from "nobody uploaded".
   const anyVideos = total > 0 || (where !== undefined && (await db.select({ id: video.id }).from(video).limit(1)).length > 0);
-  return { videos, total, page, anyVideos };
+  return { videos: videos.map(withMediaUrls), total, page, anyVideos };
 }
 
 /** Every username, for the Videos tab's User filter. */
