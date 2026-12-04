@@ -153,5 +153,5 @@ test("a Desktop App whose sessions an Admin revoked is told to sign in again", a
 test("a Desktop App that doesn't send its version is told to update", async () => {
   const res = await handleDesktopStart(fakeStorage().storage, desktopRequest("/api/desktop/start", upload));
   expect(res.status).toBe(426);
-  expect(await res.json()).toEqual({ error: "Download the new version from Settings." });
+  expect(await res.json()).toEqual({ error: "Download the new version from Desktop App on the website." });
 });

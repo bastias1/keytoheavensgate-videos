@@ -2,7 +2,7 @@
 
 import { CalendarIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
@@ -11,9 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 type Filters = { user?: string; from?: string; to?: string };
 
-/** User and upload-day filters that apply on change, kept in the URL. */
+/** User and upload-day filters that apply on change, kept in the URL. Sets `data-pending` while results load, for `PendingList`. */
 export function VideoFilters({ usernames, current }: { usernames: string[]; current: Filters }) {
   const router = useRouter();
+  const [pending, startTransition] = useTransition();
   // Controlled, not remounted, so a date input keeps focus while its segments are typed;
   // reset only when the URL's filters change from elsewhere (Clear filters, back button).
   const [shown, setShown] = useState(current);
@@ -30,7 +31,7 @@ export function VideoFilters({ usernames, current }: { usernames: string[]; curr
     for (const [name, value] of Object.entries(next)) if (value) params.set(name, value);
     // Days are the browser's days; a new filter starts again at page 1.
     params.set("tz", Intl.DateTimeFormat().resolvedOptions().timeZone);
-    router.replace(`?${params}`);
+    startTransition(() => router.replace(`?${params}`));
   }
 
   // A username from an old link may no longer exist; still show it, over the "no matches" state.
@@ -38,7 +39,7 @@ export function VideoFilters({ usernames, current }: { usernames: string[]; curr
   const items = [{ value: null, label: "Everyone" }, ...names.map((u) => ({ value: u, label: u }))];
   return (
     // The Nav's glass pill, stretched across the column; stacks on narrow screens.
-    <div role="group" aria-label="Filter Videos" className="glass mb-6 flex flex-col gap-1 rounded-3xl p-1.5 text-sm sm:flex-row sm:rounded-full">
+    <div role="group" aria-label="Filter Videos" data-pending={pending || undefined} className="glass mb-6 flex flex-col gap-1 rounded-3xl p-1.5 text-sm sm:flex-row sm:rounded-full">
       <Segment active={!!shown.user}>
         <Label id="filter-user" className={label}>
           User

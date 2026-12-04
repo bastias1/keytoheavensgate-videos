@@ -20,7 +20,7 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 
 /** Checks the version and session, parses the JSON object body, and turns a VideoRefused into a 400. */
 async function desktopRoute(request: Request, run: (body: Record<string, unknown>, userId: string) => Promise<unknown>) {
-  if (!supported(request)) return refuse(426, "Download the new version from Settings.");
+  if (!supported(request)) return refuse(426, "Download the new version from Desktop App on the website.");
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return refuse(401, "Sign in again.");
   const body: unknown = await request.json().catch(() => null);

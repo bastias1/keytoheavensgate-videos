@@ -30,6 +30,16 @@ _Avoid_: Public link, permalink
 The preview Discord draws in chat when a Share Link is posted.
 _Avoid_: Card, preview, unfurl
 
+## Site
+
+**Front Page**:
+The public page at the bare domain, apart from the app: an artwork carrying only the Heavensgate name, with no way in.
+_Avoid_: Landing page, homepage, splash page
+
+**Gate Script**:
+Heavensgate's own invented alphabet, one symbol per letter, used where text should look cryptic rather than be read.
+_Avoid_: Fantasy font, runes, glyphs
+
 ## Apps
 
 **Desktop App**:
