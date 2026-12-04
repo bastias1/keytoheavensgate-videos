@@ -2,8 +2,7 @@
 
 import { MoreHorizontalIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { createUserAction, removeUserAction, setNewPasswordAction } from "@/app/actions";
 import {
@@ -140,15 +139,11 @@ function UserActions({ user }: { user: ListedUser }) {
   // The dialogs live outside the menu, which unmounts its items when it closes.
   const [confirming, setConfirming] = useState<keyof typeof confirmations | null>(null);
   const [password, setPassword] = useState<string | null>(null);
-  const [acting, setActing] = useState(false);
-  const [refreshing, refresh] = useTransition();
-  // The spinner outlasts the action until the refreshed list lands.
-  const pending = acting || refreshing;
-  const router = useRouter();
+  const [pending, setPending] = useState(false);
   const shown = confirming && confirmations[confirming];
 
   async function run(kind: keyof typeof confirmations) {
-    setActing(true);
+    setPending(true);
     try {
       if (kind === "password") {
         const result = await setNewPasswordAction(user.id);
@@ -156,16 +151,13 @@ function UserActions({ user }: { user: ListedUser }) {
         else toast.error(result.message);
       } else {
         const result = await removeUserAction(user.id);
-        if (result?.ok) {
-          toast.success(result.message);
-          // Don't rely on the action's revalidatePath alone to drop the row: refresh explicitly and keep the spinner till it lands.
-          refresh(() => router.refresh());
-        } else toast.error(result?.message ?? "Couldn't remove the User.");
+        if (result?.ok) toast.success(result.message);
+        else toast.error(result?.message ?? "Couldn't remove the User.");
       }
     } catch {
       toast.error("Something went wrong. Please try again.");
     }
-    setActing(false);
+    setPending(false);
   }
 
   return (
