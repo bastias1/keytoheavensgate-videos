@@ -5,13 +5,14 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { videosChanged } from "@/app/videos-changed";
-import { type Admin, AdminRefused, adminFrom, createUser, removeUser, setNewPassword } from "@/lib/admin";
+import { type Admin, adminFrom, createUser, removeUser, setNewPassword } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { r2 } from "@/lib/r2";
+import { refusable, type Result } from "@/lib/refused";
 import { getSession, requireSession } from "@/lib/session";
-import { confirmUpload, deleteVideo, startUpload, type Upload, VideoRefused } from "@/lib/videos";
+import { cancelUpload, confirmUpload, deleteVideo, startUpload, type Upload } from "@/lib/videos";
 
-export async function login(_prev: string | null, form: FormData) {
+export async function login(_prev: Result | null, form: FormData): Promise<Result> {
   try {
     await auth.api.signInUsername({
       body: {
@@ -24,21 +25,10 @@ export async function login(_prev: string | null, form: FormData) {
     });
   } catch (e) {
     // Same message for unknown usernames and wrong passwords, so accounts can't be probed.
-    if (e instanceof APIError) return "Wrong username or password.";
+    if (e instanceof APIError) return { ok: false, error: "Wrong username or password." };
     throw e;
   }
   redirect("/");
-}
-
-type Refusable<T> = ({ ok: true } & T) | { ok: false; error: string };
-
-async function refusable<T>(run: () => Promise<T>): Promise<Refusable<T>> {
-  try {
-    return { ok: true, ...(await run()) };
-  } catch (e) {
-    if (e instanceof VideoRefused) return { ok: false, error: e.message };
-    throw e;
-  }
 }
 
 export async function startVideoUpload(upload: Upload) {
@@ -53,6 +43,15 @@ export async function confirmVideoUpload(id: string, upload: Upload) {
   return result;
 }
 
+/** Cleans up after an upload that failed or was cancelled before it was confirmed. */
+export async function cancelVideoUpload(id: string) {
+  await requireSession();
+  return refusable(async () => {
+    await cancelUpload(r2, id);
+    return {};
+  });
+}
+
 export async function deleteVideoAction(id: string) {
   const { user } = await requireSession();
   const result = await refusable(async () => {
@@ -63,7 +62,7 @@ export async function deleteVideoAction(id: string) {
   return result;
 }
 
-export async function changePassword(_prev: { ok: boolean; message: string } | null, form: FormData) {
+export async function changePassword(_prev: Result | null, form: FormData): Promise<Result> {
   await requireSession();
   try {
     await auth.api.changePassword({
@@ -75,47 +74,41 @@ export async function changePassword(_prev: { ok: boolean; message: string } | n
     });
   } catch (e) {
     if (e instanceof APIError) {
-      return { ok: false, message: e.body?.code === "INVALID_PASSWORD" ? "Current password is wrong." : e.message };
+      return { ok: false, error: e.body?.code === "INVALID_PASSWORD" ? "Current password is wrong." : e.message };
     }
     throw e;
   }
-  return { ok: true, message: "Password changed." };
+  return { ok: true };
 }
 
-type AdminResult = { ok: boolean; message: string } | null;
-
-/** This request's Admin; a non-Admin gets AdminRefused rather than a redirect. */
+/** This request's Admin; a non-Admin is refused rather than redirected. */
 const currentAdmin = async () => adminFrom(await getSession(), await headers());
 
-/** Runs an admin rule as this request's Admin. */
-async function asAdmin(run: (admin: Admin) => Promise<unknown>, done: string): Promise<AdminResult> {
-  try {
-    await run(await currentAdmin());
-  } catch (e) {
-    if (e instanceof AdminRefused) return { ok: false, message: e.message };
-    throw e;
-  }
-  revalidatePath("/admin", "layout");
-  return { ok: true, message: done };
+/** Runs an admin rule that changes Users as this request's Admin, then refreshes the Admin's tabs. */
+async function changingUsers<T extends object>(run: (admin: Admin) => Promise<T>) {
+  const result = await refusable(async () => run(await currentAdmin()));
+  if (result.ok) revalidatePath("/admin", "layout");
+  return result;
 }
 
-export async function createUserAction(_prev: AdminResult, form: FormData) {
+export async function createUserAction(form: FormData) {
   const username = String(form.get("username") ?? "");
-  return asAdmin((admin) => createUser(admin, username, String(form.get("password") ?? "")), `Created ${username.trim()}.`);
+  return changingUsers(async (admin) => {
+    await createUser(admin, username, String(form.get("password") ?? ""));
+    return { username: username.trim() };
+  });
 }
 
 /** The generated password goes back only in this response; it is never stored or logged. */
-export async function setNewPasswordAction(userId: string): Promise<{ ok: true; password: string } | { ok: false; message: string }> {
-  try {
-    return { ok: true, password: await setNewPassword(await currentAdmin(), userId) };
-  } catch (e) {
-    if (e instanceof AdminRefused) return { ok: false, message: e.message };
-    throw e;
-  }
+export async function setNewPasswordAction(userId: string) {
+  return refusable(async () => ({ password: await setNewPassword(await currentAdmin(), userId) }));
 }
 
 export async function removeUserAction(userId: string) {
-  return asAdmin((admin) => removeUser(admin, r2, userId), "User removed.");
+  return changingUsers(async (admin) => {
+    await removeUser(admin, r2, userId);
+    return {};
+  });
 }
 
 export async function logout() {

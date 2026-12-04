@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
-import { confirmUpload, startUpload, type Storage, type Upload, VideoRefused } from "@/lib/videos";
+import { Refused } from "@/lib/refused";
+import { confirmUpload, startUpload, type Storage, type Upload } from "@/lib/videos";
 
 // The upload API the Desktop App calls with its bearer token (spec: .scratch/desktop-app). Each handler takes a
 // Request and returns a JSON Response; the route files pass in `r2` (and confirm revalidates `/`).
@@ -18,7 +19,7 @@ function supported(request: Request) {
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
 
-/** Checks the version and session, parses the JSON object body, and turns a VideoRefused into a 400. */
+/** Checks the version and session, parses the JSON object body, and turns a Refused into a 400. */
 async function desktopRoute(request: Request, run: (body: Record<string, unknown>, userId: string) => Promise<unknown>) {
   if (!supported(request)) return refuse(426, "Download the new version from Desktop App on the website.");
   const session = await auth.api.getSession({ headers: request.headers });
@@ -28,7 +29,7 @@ async function desktopRoute(request: Request, run: (body: Record<string, unknown
   try {
     return Response.json(await run(body as Record<string, unknown>, session.user.id));
   } catch (e) {
-    if (e instanceof VideoRefused) return refuse(400, e.message);
+    if (e instanceof Refused) return refuse(400, e.message);
     throw e;
   }
 }

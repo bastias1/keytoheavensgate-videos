@@ -20,7 +20,7 @@ export function PasswordForm() {
       </div>
       {result && (
         <p role={result.ok ? "status" : "alert"} className={result.ok ? "text-sm" : "text-sm text-destructive"}>
-          {result.message}
+          {result.ok ? "Password changed." : result.error}
         </p>
       )}
       <Button type="submit" disabled={pending} className="mt-2">

@@ -53,11 +53,11 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
     e.preventDefault();
     setPending(true);
     try {
-      const result = await createUserAction(null, new FormData(e.currentTarget));
-      if (result?.ok) {
-        toast.success(result.message);
+      const result = await createUserAction(new FormData(e.currentTarget));
+      if (result.ok) {
+        toast.success(`Created ${result.username}.`);
         onCreated();
-      } else setError(result?.message ?? "Couldn't create the User.");
+      } else setError(result.error);
     } catch {
       setError("Something went wrong. Please try again.");
     }
@@ -148,11 +148,11 @@ function UserActions({ user }: { user: ListedUser }) {
       if (kind === "password") {
         const result = await setNewPasswordAction(user.id);
         if (result.ok) setPassword(result.password);
-        else toast.error(result.message);
+        else toast.error(result.error);
       } else {
         const result = await removeUserAction(user.id);
-        if (result?.ok) toast.success(result.message);
-        else toast.error(result?.message ?? "Couldn't remove the User.");
+        if (result.ok) toast.success("User removed.");
+        else toast.error(result.error);
       }
     } catch {
       toast.error("Something went wrong. Please try again.");
