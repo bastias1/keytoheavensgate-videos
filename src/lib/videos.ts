@@ -49,7 +49,7 @@ export async function startUpload(storage: Storage, upload: Upload) {
 /** Creates the Video once both objects are stored and the file has the declared size; otherwise deletes what arrived and refuses. */
 export async function confirmUpload(storage: Storage, userId: string, id: string, upload: Upload) {
   check(upload);
-  if (!/^[A-Za-z0-9_-]{10}$/.test(id)) throw new Refused("Unknown upload.");
+  if (!isUploadId(id)) throw new Refused("Unknown upload.");
   // Never clean up objects that already belong to a Video.
   if (await findVideo(id)) throw new Refused("This upload is already finished.");
   const keys = [fileKey(id), thumbnailKey(id)];
@@ -64,6 +64,13 @@ export async function confirmUpload(storage: Storage, userId: string, id: string
     .values({ id, userId, title: upload.title.trim(), size: upload.size, width: upload.width, height: upload.height, duration: upload.duration })
     .returning();
   return created;
+}
+
+/** Deletes whatever an unfinished upload stored, so a failed or cancelled upload leaves nothing behind. */
+export async function cancelUpload(storage: Storage, id: string) {
+  // Same trust as confirmUpload: the unguessable ID is the only handle, and a finished Video is never touched.
+  if (!isUploadId(id) || (await findVideo(id))) return;
+  await storage.remove([fileKey(id), thumbnailKey(id)]);
 }
 
 /** Removes a Video's file, thumbnail and record. */
@@ -101,6 +108,8 @@ export const withMediaUrls = <T extends { id: string }>(row: T) => ({
   thumbnailUrl: mediaUrl(thumbnailKey(row.id)),
 });
 
+/** The 10 random URL-safe characters startUpload hands out; anything else could escape the Video's keys. */
+const isUploadId = (id: string) => /^[A-Za-z0-9_-]{10}$/.test(id);
 const fileKey = (id: string) => `${id}/video.mp4`;
 const thumbnailKey = (id: string) => `${id}/thumb.jpg`;
 /** The public URL of a stored object, served from the R2 custom domain. */

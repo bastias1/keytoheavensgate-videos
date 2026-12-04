@@ -10,7 +10,7 @@ import { auth } from "@/lib/auth";
 import { r2 } from "@/lib/r2";
 import { refusable, type Result } from "@/lib/refused";
 import { getSession, requireSession } from "@/lib/session";
-import { confirmUpload, deleteVideo, startUpload, type Upload } from "@/lib/videos";
+import { cancelUpload, confirmUpload, deleteVideo, startUpload, type Upload } from "@/lib/videos";
 
 export async function login(_prev: Result | null, form: FormData): Promise<Result> {
   try {
@@ -41,6 +41,12 @@ export async function confirmVideoUpload(id: string, upload: Upload) {
   const result = await refusable(async () => ({ id: (await confirmUpload(r2, user.id, id, upload)).id }));
   videosChanged();
   return result;
+}
+
+/** Cleans up after an upload that failed or was cancelled before it was confirmed. */
+export async function cancelVideoUpload(id: string) {
+  await requireSession();
+  await cancelUpload(r2, id);
 }
 
 export async function deleteVideoAction(id: string) {

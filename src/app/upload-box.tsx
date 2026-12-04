@@ -1,24 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { confirmVideoUpload, startVideoUpload } from "@/app/actions";
+import { cancelVideoUpload, confirmVideoUpload, startVideoUpload } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { checkFile } from "@/lib/upload-check";
+import { type UploadStatus, type UploadSteps, uploadVideo } from "@/lib/upload-video";
 
-type Status =
-  | { step: "idle" }
-  | { step: "working"; label: string; progress?: number }
-  | { step: "done"; link: string }
-  | { step: "error"; message: string };
+type Status = { step: "idle" } | { step: "working"; upload: UploadStatus } | { step: "done"; link: string } | { step: "error"; message: string };
+
+const labels = { checking: "Checking the Video…", uploading: "Uploading…", finishing: "Finishing…" };
+const progressOf = (upload: UploadStatus) => (upload.step === "uploading" ? upload.progress : upload.step === "finishing" ? 1 : undefined);
 
 export function UploadBox() {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<Status>({ step: "idle" });
+  const [dragging, setDragging] = useState(false);
+  const aborter = useRef<AbortController | null>(null);
+  const working = status.step === "working";
+
+  // Leaving mid-upload would lose it; the browser asks first.
+  useEffect(() => {
+    if (!working) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [working]);
 
   const defaultTitle = (picked: File) => picked.name.replace(/\.[^.]+$/, "").slice(0, 100);
 
@@ -32,41 +43,40 @@ export function UploadBox() {
   async function upload(e: React.FormEvent) {
     e.preventDefault();
     if (!file) return;
-    try {
-      setStatus({ step: "working", label: "Checking the Video…" });
-      const check = await checkFile(file);
-      if (!check.ok) return setStatus({ step: "error", message: check.reason });
-      const thumbnail = await makeThumbnail(file);
-
-      const declared = { title: title.trim() || defaultTitle(file), size: file.size, width: check.width, height: check.height, duration: check.duration };
-      const started = await startVideoUpload(declared);
-      if (!started.ok) return setStatus({ step: "error", message: started.error });
-
-      setStatus({ step: "working", label: "Uploading…", progress: 0 });
-      await put(started.thumbnailUrl, thumbnail, "image/jpeg");
-      await put(started.fileUrl, file, "video/mp4", (progress) => setStatus({ step: "working", label: "Uploading…", progress }));
-
-      setStatus({ step: "working", label: "Finishing…", progress: 1 });
-      const confirmed = await confirmVideoUpload(started.id, declared);
-      if (!confirmed.ok) return setStatus({ step: "error", message: confirmed.error });
-      setStatus({ step: "done", link: `${location.origin}/v/${confirmed.id}` });
-      setFile(null);
-    } catch (err) {
-      setStatus({ step: "error", message: err instanceof Error ? err.message : "Upload failed. Please try again." });
-    }
+    const controller = new AbortController();
+    aborter.current = controller;
+    const onStatus = (upload: UploadStatus) => !controller.signal.aborted && setStatus({ step: "working", upload });
+    const result = await uploadVideo(file, title.trim() || defaultTitle(file), { onStatus, signal: controller.signal }, browserSteps);
+    aborter.current = null;
+    // Cancel has already put the box back to the picked file.
+    if (controller.signal.aborted) return;
+    if (!result.ok) return setStatus({ step: "error", message: result.error });
+    setStatus({ step: "done", link: `${location.origin}/v/${result.id}` });
+    setFile(null);
   }
 
-  const working = status.step === "working";
+  function cancel() {
+    aborter.current?.abort();
+    setStatus({ step: "idle" });
+  }
+
+  const progress = status.step === "working" ? progressOf(status.upload) : undefined;
 
   return (
     <form onSubmit={upload} className="glass flex flex-col gap-4 rounded-3xl p-6">
       <label
-        onDragOver={(e) => e.preventDefault()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!working) setDragging(true);
+        }}
+        // Only when leaving the drop zone itself, not when passing over the text inside it.
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
         onDrop={(e) => {
           e.preventDefault();
+          setDragging(false);
           if (!working) pick(e.dataTransfer.files[0]);
         }}
-        className="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-primary/30 px-4 py-8 text-center hover:border-primary/60 has-focus-visible:border-primary"
+        className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors hover:border-primary/60 has-focus-visible:border-primary ${dragging ? "border-primary bg-primary/5" : "border-primary/30"}`}
       >
         <span className="text-lg font-light">{file ? file.name : "Pick or drop an MP4"}</span>
         <span className="text-sm text-muted-foreground">H.264, up to 90 seconds and 400 MB</span>
@@ -89,12 +99,10 @@ export function UploadBox() {
       {status.step === "working" && (
         <div className="flex flex-col gap-2" aria-live="polite">
           <span className="text-sm text-muted-foreground">
-            {status.label}
-            {status.progress !== undefined && ` ${Math.round(status.progress * 100)}%`}
+            {labels[status.upload.step]}
+            {progress !== undefined && ` ${Math.round(progress * 100)}%`}
           </span>
-          {status.progress !== undefined && (
-            <Progress value={status.progress * 100} aria-label="Upload progress" />
-          )}
+          {progress !== undefined && <Progress value={progress * 100} aria-label="Upload progress" />}
         </div>
       )}
 
@@ -128,9 +136,17 @@ export function UploadBox() {
       )}
 
       {file && (
-        <Button type="submit" disabled={working}>
-          {working ? "Uploading…" : "Upload"}
-        </Button>
+        <div className="flex gap-2">
+          <Button type="submit" disabled={working} className="flex-1">
+            {working ? "Uploading…" : "Upload"}
+          </Button>
+          {/* Not while finishing: the confirm is already on its way and would still create the Video. */}
+          {working && status.upload.step !== "finishing" && (
+            <Button type="button" variant="outline" onClick={cancel}>
+              Cancel
+            </Button>
+          )}
+        </div>
       )}
     </form>
   );
@@ -163,14 +179,28 @@ function makeThumbnail(file: File): Promise<Blob> {
 }
 
 /** PUT to a signed URL; XHR because fetch can't report upload progress. */
-function put(url: string, body: Blob, contentType: string, onProgress?: (fraction: number) => void) {
+function put(url: string, body: Blob, contentType: string, signal: AbortSignal, onProgress?: (fraction: number) => void) {
   return new Promise<void>((resolve, reject) => {
+    const cancelled = () => reject(new DOMException("Upload cancelled.", "AbortError"));
+    if (signal.aborted) return cancelled();
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     xhr.setRequestHeader("Content-Type", contentType);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
     xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (HTTP ${xhr.status}). Please try again.`)));
     xhr.onerror = () => reject(new Error("Upload failed. Check your connection and try again."));
+    xhr.onabort = cancelled;
+    signal.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(body);
   });
 }
+
+/** The real steps: the MP4 header check, a canvas thumbnail, the server actions and XHR. */
+const browserSteps: UploadSteps = {
+  check: checkFile,
+  thumbnail: makeThumbnail,
+  start: startVideoUpload,
+  put,
+  confirm: confirmVideoUpload,
+  cancel: cancelVideoUpload,
+};

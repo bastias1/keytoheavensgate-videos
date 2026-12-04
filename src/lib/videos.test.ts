@@ -3,7 +3,7 @@ import { beforeAll, expect, test } from "vitest";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
-import { confirmUpload, deleteVideo, deleteVideosOf, findVideo, listVideos, startUpload } from "@/lib/videos";
+import { cancelUpload, confirmUpload, deleteVideo, deleteVideosOf, findVideo, listVideos, startUpload } from "@/lib/videos";
 import { fakeStorage, uploaded } from "@/test/fake-storage";
 
 const upload = { title: "Clutch 1v3", size: 20_000_000, width: 1920, height: 1080, duration: 20.3 };
@@ -168,4 +168,18 @@ test("deleting a User's Videos removes their objects and records and leaves othe
   expect(await findVideo(b.id)).toBeNull();
   expect(fake.objects.size).toBe(2);
   expect(await findVideo(kept.id)).not.toBeNull();
+});
+
+test("cancelling an unfinished upload deletes what arrived, but never a finished Video's files", async () => {
+  const fake = fakeStorage();
+  const started = await startUpload(fake.storage, upload);
+  fake.put(started.fileUrl, 1234);
+  const finished = await uploaded(fake, "u1");
+
+  await cancelUpload(fake.storage, started.id);
+  await cancelUpload(fake.storage, finished.id);
+  await cancelUpload(fake.storage, "../other/x");
+
+  expect(fake.objects.size).toBe(2);
+  expect(await findVideo(finished.id)).not.toBeNull();
 });
