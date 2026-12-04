@@ -27,7 +27,7 @@ export type Upload = { title: string; size: number; width: number; height: numbe
 function check(upload: Upload) {
   const whole = (n: unknown, min: number, max: number) => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
   if (!whole(upload.size, 1, Number.MAX_SAFE_INTEGER)) throw new Refused("The file is empty.");
-  if (upload.size > MAX_VIDEO_BYTES) throw new Refused("Videos can be at most 400 MB.");
+  if (upload.size > MAX_VIDEO_BYTES) throw new Refused("Videos can be at most 2 GB.");
   if (typeof upload.title !== "string" || !upload.title.trim() || upload.title.length > 100)
     throw new Refused("The title must be 1 to 100 characters.");
   if (!whole(upload.width, 1, 10_000) || !whole(upload.height, 1, 10_000) || !(upload.duration > 0))

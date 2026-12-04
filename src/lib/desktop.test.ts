@@ -77,7 +77,7 @@ test("a refused upload returns the Video rule's reason", async () => {
     desktopRequest("/api/desktop/start", { ...upload, size: MAX_VIDEO_BYTES + 1 }, { version: MIN_DESKTOP_APP_VERSION, token }),
   );
   expect(res.status).toBe(400);
-  expect(await res.json()).toEqual({ error: "Videos can be at most 400 MB." });
+  expect(await res.json()).toEqual({ error: "Videos can be at most 2 GB." });
 });
 
 test.each([["not json"], [null], [[1, 2]]])("a malformed body (%j) is refused, not a crash", async (body) => {

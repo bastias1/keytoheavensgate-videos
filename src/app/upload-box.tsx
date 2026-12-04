@@ -85,7 +85,7 @@ export function UploadBox() {
         className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors hover:border-primary/60 has-focus-visible:border-primary ${dragging ? "border-primary bg-primary/5" : "border-primary/30"}`}
       >
         <span className="text-lg font-light">{file ? file.name : "Pick or drop an MP4"}</span>
-        <span className="text-sm text-muted-foreground">H.264, up to 90 seconds and 400 MB</span>
+        <span className="text-sm text-muted-foreground">H.264, up to 2 GB</span>
         <input
           type="file"
           accept="video/mp4,.mp4"

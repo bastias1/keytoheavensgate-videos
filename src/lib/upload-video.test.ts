@@ -64,11 +64,11 @@ test("a file the check refuses gets its reason, and nothing is started", async (
 });
 
 test("a refused start gets its reason, and there is nothing to cancel", async () => {
-  const { steps, log } = fakeSteps({ start: async () => ({ ok: false, error: "Videos can be at most 400 MB." }) });
+  const { steps, log } = fakeSteps({ start: async () => ({ ok: false, error: "Videos can be at most 2 GB." }) });
 
   const { result } = await run(steps);
 
-  expect(result).toEqual({ ok: false, error: "Videos can be at most 400 MB." });
+  expect(result).toEqual({ ok: false, error: "Videos can be at most 2 GB." });
   expect(log.some((step) => step.startsWith("cancel"))).toBe(false);
 });
 
