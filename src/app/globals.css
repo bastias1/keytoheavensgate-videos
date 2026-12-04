@@ -539,7 +539,7 @@
 /* The Title's handwriting, copied from the Front Page. */
 @font-face {
   font-family: "Gate Script";
-  src: url("/fonts/gate-script.otf") format("opentype");
+  src: url("/fonts/gate-script.woff2") format("woff2");
   font-display: block;
 }
 @keyframes caret {

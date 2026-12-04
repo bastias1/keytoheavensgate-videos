@@ -20,7 +20,6 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - `npm run create-admin` creates an Admin in the `DATABASE_URL` database.
 - `npm run r2 -- cors | put <file> [key] | rm <key>...` manages the R2 bucket (CORS rule, uploads with the right Content-Type, deletes) using the `R2_*` variables.
 - `npm test` runs Vitest against an in-memory PGlite database, no setup needed.
-- `node scripts/build-gate-script.mjs` rebuilds `public/fonts/gate-script.otf` (the Title's Gate Script font, copied from the Front Page repo) after a change to a symbol in its `GLYPHS` table. Browsers cache the font hard, so reload bypassing the cache.
 
 ## UI components
 
