@@ -12,7 +12,12 @@ import { type UploadStatus, type UploadSteps, uploadVideo } from "@/lib/upload-v
 
 type Status = { step: "idle" } | { step: "working"; upload: UploadStatus } | { step: "done"; link: string } | { step: "error"; message: string };
 
-const labels = { checking: "Checking the Video…", uploading: "Uploading…", finishing: "Finishing…" };
+/** What the box shows for each pipeline step. Not cancellable while finishing: the confirm is already on its way and would still create the Video. */
+const shown = {
+  checking: { label: "Checking the Video…", cancellable: true },
+  uploading: { label: "Uploading…", cancellable: true },
+  finishing: { label: "Finishing…", cancellable: false },
+} satisfies Record<UploadStatus["step"], { label: string; cancellable: boolean }>;
 const progressOf = (upload: UploadStatus) => (upload.step === "uploading" ? upload.progress : upload.step === "finishing" ? 1 : undefined);
 
 export function UploadBox() {
@@ -47,7 +52,8 @@ export function UploadBox() {
     aborter.current = controller;
     const onStatus = (upload: UploadStatus) => !controller.signal.aborted && setStatus({ step: "working", upload });
     const result = await uploadVideo(file, title.trim() || defaultTitle(file), { onStatus, signal: controller.signal }, browserSteps);
-    aborter.current = null;
+    // A Cancel and a new upload may have come in meanwhile; leave the new one's controller alone.
+    if (aborter.current === controller) aborter.current = null;
     // Cancel has already put the box back to the picked file.
     if (controller.signal.aborted) return;
     if (!result.ok) return setStatus({ step: "error", message: result.error });
@@ -99,7 +105,7 @@ export function UploadBox() {
       {status.step === "working" && (
         <div className="flex flex-col gap-2" aria-live="polite">
           <span className="text-sm text-muted-foreground">
-            {labels[status.upload.step]}
+            {shown[status.upload.step].label}
             {progress !== undefined && ` ${Math.round(progress * 100)}%`}
           </span>
           {progress !== undefined && <Progress value={progress * 100} aria-label="Upload progress" />}
@@ -140,8 +146,7 @@ export function UploadBox() {
           <Button type="submit" disabled={working} className="flex-1">
             {working ? "Uploading…" : "Upload"}
           </Button>
-          {/* Not while finishing: the confirm is already on its way and would still create the Video. */}
-          {working && status.upload.step !== "finishing" && (
+          {working && shown[status.upload.step].cancellable && (
             <Button type="button" variant="outline" onClick={cancel}>
               Cancel
             </Button>

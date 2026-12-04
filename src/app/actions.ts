@@ -46,7 +46,10 @@ export async function confirmVideoUpload(id: string, upload: Upload) {
 /** Cleans up after an upload that failed or was cancelled before it was confirmed. */
 export async function cancelVideoUpload(id: string) {
   await requireSession();
-  await cancelUpload(r2, id);
+  return refusable(async () => {
+    await cancelUpload(r2, id);
+    return {};
+  });
 }
 
 export async function deleteVideoAction(id: string) {

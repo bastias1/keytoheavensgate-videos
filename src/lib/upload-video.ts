@@ -21,20 +21,32 @@ export type UploadSteps = {
 type Options = { onStatus: (status: UploadStatus) => void; signal: AbortSignal };
 
 /** Uploads a Video and resolves with its id, or why it failed; never throws. A failure after start cleans up what was stored. */
-export async function uploadVideo(file: File, title: string, options: Options, steps: UploadSteps): Promise<Result<{ id: string }>> {
-  let started: string | undefined;
+export async function uploadVideo(file: File, title: string, { onStatus, signal }: Options, steps: UploadSteps): Promise<Result<{ id: string }>> {
+  // Our own abort, so one failed PUT can stop the other; the caller's abort feeds into it.
+  const stop = new AbortController();
+  const abort = () => stop.abort();
+  if (signal.aborted) abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const live = { signal: stop.signal, onStatus: (status: UploadStatus) => !stop.signal.aborted && onStatus(status) };
+
+  let startedId: string | undefined;
   let result: Result<{ id: string }>;
   try {
-    result = await run(file, title, options, steps, (id) => (started = id));
+    result = await runSteps(file, title, live, steps, (id) => (startedId = id));
   } catch (e) {
     result = { ok: false, error: e instanceof Error ? e.message : "Upload failed. Please try again." };
   }
-  // Best effort: the upload already failed, and a finished Video is never touched by cancel.
-  if (!result.ok && started) await steps.cancel(started).catch(() => {});
+  signal.removeEventListener("abort", abort);
+  if (!result.ok) {
+    // Before cleaning up, so a PUT still running can't land after it.
+    abort();
+    // Best effort: the upload already failed, and a finished Video is never touched by cancel.
+    if (startedId) await steps.cancel(startedId).catch(() => {});
+  }
   return result;
 }
 
-async function run(file: File, title: string, { onStatus, signal }: Options, steps: UploadSteps, onStarted: (id: string) => void) {
+async function runSteps(file: File, title: string, { onStatus, signal }: Options, steps: UploadSteps, onStarted: (id: string) => void) {
   onStatus({ step: "checking" });
   const thumbnailing = steps.thumbnail(file);
   // The check's reason beats the thumbnail's error: a file the browser can't decode is usually one the check refuses.
@@ -56,6 +68,7 @@ async function run(file: File, title: string, { onStatus, signal }: Options, ste
     steps.put(started.fileUrl, file, "video/mp4", signal, (progress) => onStatus({ step: "uploading", progress })),
   ]);
 
+  signal.throwIfAborted();
   onStatus({ step: "finishing" });
   return steps.confirm(started.id, upload);
 }

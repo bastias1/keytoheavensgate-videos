@@ -86,6 +86,30 @@ test("a failed file upload cancels the started upload and says why", async () =>
   expect(log.some((step) => step.startsWith("confirm"))).toBe(false);
 });
 
+test("a failed thumbnail upload stops the file upload too, before cleaning up, and reports nothing after", async () => {
+  let fileAborted = false;
+  const { steps, log } = fakeSteps({
+    put: (url, _body, _type, signal, onProgress) => {
+      if (url.endsWith("/thumb")) return Promise.reject(new Error("Upload failed (HTTP 500). Please try again."));
+      // The big file is still going when the thumbnail fails.
+      return new Promise((_, reject) =>
+        signal.addEventListener("abort", () => {
+          fileAborted = true;
+          onProgress?.(0.9);
+          reject(new DOMException("Aborted", "AbortError"));
+        }),
+      );
+    },
+  });
+
+  const { result, statuses } = await run(steps);
+
+  expect(result).toEqual({ ok: false, error: "Upload failed (HTTP 500). Please try again." });
+  expect(fileAborted).toBe(true);
+  expect(log).toContain("cancel Ab3_-xYz09");
+  expect(statuses.at(-1)).toEqual({ step: "uploading", progress: 0 });
+});
+
 test("aborting mid-upload cancels the started upload and never confirms", async () => {
   const controller = new AbortController();
   const { steps, log } = fakeSteps({
