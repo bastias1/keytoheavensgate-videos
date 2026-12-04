@@ -14,7 +14,12 @@ export async function Nav() {
       <Title />
       <nav aria-label="Main" className="glass flex items-center gap-1 rounded-full px-2 py-1.5 text-sm">
         <NavLink href="/">Videos</NavLink>
-        {session?.user.role === "admin" && <NavLink href="/admin">Admin</NavLink>}
+        {/* Straight to the first tab: /admin only redirects there, which loads the page twice. */}
+        {session?.user.role === "admin" && (
+          <NavLink href="/admin/users" section="/admin">
+            Admin
+          </NavLink>
+        )}
         <NavLink href="/settings">Settings</NavLink>
         <form action={logout}>
           <button type="submit" className={navItem}>

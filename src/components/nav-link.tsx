@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 /** The Nav's pill, shared with its Log out button. */
 export const navItem = "rounded-full px-3 py-1.5 whitespace-nowrap transition-colors hover:bg-white/50 sm:px-4";
 
-/** A Nav item, filled and marked current on its page and the pages under it ("/" only on itself). */
-export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+/** A Nav item, filled and marked current on its `section` (default: its own page) and the pages under it ("/" only on itself). */
+export function NavLink({ href, section = href, children }: { href: string; section?: string; children: React.ReactNode }) {
   const pathname = usePathname();
-  const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  const active = section === "/" ? pathname === "/" : pathname === section || pathname.startsWith(`${section}/`);
   return (
     <Link
       href={href}
