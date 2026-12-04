@@ -2,6 +2,7 @@ import { DownloadIcon } from "lucide-react";
 import { logout } from "@/app/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { isAdmin } from "@/lib/auth";
 import { getSession } from "@/lib/session";
 import { mediaUrl } from "@/lib/videos";
 import { NavLink, navItem } from "./nav-link";
@@ -15,7 +16,7 @@ export async function Nav() {
       <nav aria-label="Main" className="glass flex items-center gap-1 rounded-full px-2 py-1.5 text-sm">
         <NavLink href="/">Videos</NavLink>
         {/* Straight to the first tab: /admin only redirects there, which loads the page twice. */}
-        {session?.user.role === "admin" && (
+        {session && isAdmin(session.user) && (
           <NavLink href="/admin/users" section="/admin">
             Admin
           </NavLink>

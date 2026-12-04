@@ -1,9 +1,8 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import { VideoList } from "@/app/video-list";
 import { PendingList } from "@/components/loading";
 import { listAllVideos, listUsernames, VIDEOS_PER_PAGE } from "@/lib/admin";
-import { mediaUrl, thumbnailKey } from "@/lib/videos";
+import { requireAdmin } from "@/lib/session";
 import { Pager } from "../pager";
 import { VideoFilters } from "./video-filters";
 
@@ -16,20 +15,18 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
   const one = (name: string) => (typeof params[name] === "string" ? params[name] : undefined);
   const filters = { user: one("user"), from: one("from"), to: one("to") };
   const tz = one("tz");
-  const h = await headers();
-  const [{ videos, total, page }, usernames] = await Promise.all([
-    listAllVideos(h, { ...filters, tz, page: Number(one("page")) }),
-    listUsernames(h),
+  const admin = await requireAdmin();
+  const [{ videos, total, page, anyVideos }, usernames] = await Promise.all([
+    listAllVideos(admin, { ...filters, tz, page: Number(one("page")) }),
+    listUsernames(admin),
   ]);
   const kept = Object.fromEntries(Object.entries({ ...filters, tz }).filter((e): e is [string, string] => !!e[1]));
-  const filtered = Object.values(filters).some(Boolean);
-  const nobodyUploaded = !total && (!filtered || !(await listAllVideos(h, {})).total);
 
   return (
     <>
       <VideoFilters usernames={usernames} current={filters} />
       <PendingList label="Loading Videos">
-        {nobodyUploaded ? (
+        {!anyVideos ? (
           <p className="text-muted-foreground">Nobody has uploaded a Video yet.</p>
         ) : !total ? (
           <p className="text-muted-foreground">
@@ -40,13 +37,13 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
           </p>
         ) : (
           <VideoList
-            videos={videos.map((v) => ({
-              id: v.id,
-              title: v.title,
-              duration: v.duration,
-              thumbnailUrl: mediaUrl(thumbnailKey(v.id)),
-              owner: v.owner ?? undefined,
-              createdAt: v.createdAt,
+            videos={videos.map(({ id, title, duration, thumbnailUrl, owner, createdAt }) => ({
+              id,
+              title,
+              duration,
+              thumbnailUrl,
+              owner: owner ?? undefined,
+              createdAt,
             }))}
           />
         )}

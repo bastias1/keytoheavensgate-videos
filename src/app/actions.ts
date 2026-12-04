@@ -4,10 +4,11 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminRefused, createUser, removeUser, setNewPassword } from "@/lib/admin";
+import { videosChanged } from "@/app/videos-changed";
+import { type Admin, AdminRefused, adminFrom, createUser, removeUser, setNewPassword } from "@/lib/admin";
 import { auth } from "@/lib/auth";
 import { r2 } from "@/lib/r2";
-import { requireSession } from "@/lib/session";
+import { getSession, requireSession } from "@/lib/session";
 import { confirmUpload, deleteVideo, startUpload, type Upload, VideoRefused } from "@/lib/videos";
 
 export async function login(_prev: string | null, form: FormData) {
@@ -48,7 +49,7 @@ export async function startVideoUpload(upload: Upload) {
 export async function confirmVideoUpload(id: string, upload: Upload) {
   const { user } = await requireSession();
   const result = await refusable(async () => ({ id: (await confirmUpload(r2, user.id, id, upload)).id }));
-  revalidatePath("/");
+  videosChanged();
   return result;
 }
 
@@ -58,8 +59,7 @@ export async function deleteVideoAction(id: string) {
     await deleteVideo(r2, user, id);
     return {};
   });
-  revalidatePath("/");
-  revalidatePath("/admin", "layout");
+  videosChanged();
   return result;
 }
 
@@ -84,10 +84,13 @@ export async function changePassword(_prev: { ok: boolean; message: string } | n
 
 type AdminResult = { ok: boolean; message: string } | null;
 
-/** Runs an admin rule with this request's session, which the rule checks for the Admin role. */
-async function asAdmin(run: (headers: Headers) => Promise<unknown>, done: string): Promise<AdminResult> {
+/** This request's Admin; a non-Admin gets AdminRefused rather than a redirect. */
+const currentAdmin = async () => adminFrom(await getSession(), await headers());
+
+/** Runs an admin rule as this request's Admin. */
+async function asAdmin(run: (admin: Admin) => Promise<unknown>, done: string): Promise<AdminResult> {
   try {
-    await run(await headers());
+    await run(await currentAdmin());
   } catch (e) {
     if (e instanceof AdminRefused) return { ok: false, message: e.message };
     throw e;
@@ -98,13 +101,13 @@ async function asAdmin(run: (headers: Headers) => Promise<unknown>, done: string
 
 export async function createUserAction(_prev: AdminResult, form: FormData) {
   const username = String(form.get("username") ?? "");
-  return asAdmin((h) => createUser(h, username, String(form.get("password") ?? "")), `Created ${username.trim()}.`);
+  return asAdmin((admin) => createUser(admin, username, String(form.get("password") ?? "")), `Created ${username.trim()}.`);
 }
 
 /** The generated password goes back only in this response; it is never stored or logged. */
 export async function setNewPasswordAction(userId: string): Promise<{ ok: true; password: string } | { ok: false; message: string }> {
   try {
-    return { ok: true, password: await setNewPassword(await headers(), userId) };
+    return { ok: true, password: await setNewPassword(await currentAdmin(), userId) };
   } catch (e) {
     if (e instanceof AdminRefused) return { ok: false, message: e.message };
     throw e;
@@ -112,7 +115,7 @@ export async function setNewPasswordAction(userId: string): Promise<{ ok: true; 
 }
 
 export async function removeUserAction(userId: string) {
-  return asAdmin((h) => removeUser(r2, h, userId), "User removed.");
+  return asAdmin((admin) => removeUser(admin, r2, userId), "User removed.");
 }
 
 export async function logout() {

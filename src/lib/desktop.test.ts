@@ -4,23 +4,8 @@ import { db } from "@/db";
 import { auth, placeholderEmail } from "@/lib/auth";
 import { handleDesktopConfirm, handleDesktopStart, MIN_DESKTOP_APP_VERSION } from "@/lib/desktop";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
-import { findVideo, type Storage } from "@/lib/videos";
-
-function fakeStorage() {
-  const objects = new Map<string, number>();
-  const storage: Storage = {
-    async signPut(key) {
-      return `https://r2.test/${key}`;
-    },
-    async sizeOf(key) {
-      return objects.get(key) ?? null;
-    },
-    async remove(keys) {
-      for (const key of keys) objects.delete(key);
-    },
-  };
-  return { storage, objects };
-}
+import { findVideo } from "@/lib/videos";
+import { fakeStorage } from "@/test/fake-storage";
 
 const upload = { title: "Clutch", size: 1000, width: 1920, height: 1080, duration: 5 };
 
@@ -59,8 +44,9 @@ test("a signed-in Desktop App at the oldest supported version starts an upload",
   expect(res.status).toBe(200);
   const body = await res.json();
   expect(body.id).toMatch(/^[A-Za-z0-9_-]{10}$/);
-  expect(body.fileUrl).toBe(`https://r2.test/${body.id}/video.mp4`);
-  expect(body.thumbnailUrl).toBe(`https://r2.test/${body.id}/thumb.jpg`);
+  expect(body.fileUrl).toMatch(/^https:\/\/r2\.test\/.+\?signed$/);
+  expect(body.thumbnailUrl).toMatch(/^https:\/\/r2\.test\/.+\?signed$/);
+  expect(body.thumbnailUrl).not.toBe(body.fileUrl);
 });
 
 test("a Desktop App without a session is told to sign in again", async () => {
@@ -108,9 +94,10 @@ test("confirming a finished upload creates the User's Video and returns its Shar
   const token = await desktopSignIn("confirmer");
   const fake = fakeStorage();
   const options = { version: MIN_DESKTOP_APP_VERSION, token };
-  const { id } = await (await handleDesktopStart(fake.storage, desktopRequest("/api/desktop/start", upload, options))).json();
-  fake.objects.set(`${id}/video.mp4`, upload.size);
-  fake.objects.set(`${id}/thumb.jpg`, 50);
+  const started = await (await handleDesktopStart(fake.storage, desktopRequest("/api/desktop/start", upload, options))).json();
+  const id = started.id;
+  fake.put(started.fileUrl, upload.size);
+  fake.put(started.thumbnailUrl, 50);
 
   const res = await handleDesktopConfirm(fake.storage, desktopRequest("/api/desktop/confirm", { id, upload }, options));
 

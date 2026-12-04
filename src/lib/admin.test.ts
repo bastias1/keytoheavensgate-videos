@@ -3,37 +3,13 @@ import { beforeAll, expect, test } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { video } from "@/db/schema";
-import { createUser, listAllVideos, listUsers, removeUser, setNewPassword } from "@/lib/admin";
+import { type Admin, adminFrom, createUser, listAllVideos, listUsers, removeUser, setNewPassword } from "@/lib/admin";
 import { auth, placeholderEmail } from "@/lib/auth";
-import { confirmUpload, findVideo, startUpload, type Storage } from "@/lib/videos";
-
-function fakeStorage() {
-  const objects = new Map<string, number>();
-  const storage: Storage = {
-    async signPut(key) {
-      return `https://r2.test/${key}`;
-    },
-    async sizeOf(key) {
-      return objects.get(key) ?? null;
-    },
-    async remove(keys) {
-      for (const key of keys) objects.delete(key);
-    },
-  };
-  return { storage, objects };
-}
-
-const upload = { title: "Clutch", size: 1000, width: 1920, height: 1080, duration: 5 };
-
-async function uploaded(fake: ReturnType<typeof fakeStorage>, userId: string) {
-  const { id } = await startUpload(fake.storage, upload);
-  fake.objects.set(`${id}/video.mp4`, upload.size);
-  fake.objects.set(`${id}/thumb.jpg`, 50);
-  return confirmUpload(fake.storage, userId, id, upload);
-}
+import { findVideo } from "@/lib/videos";
+import { type FakeStorage, fakeStorage, uploaded } from "@/test/fake-storage";
 
 /** An uploaded Video's id, with its upload time set to `iso`. */
-async function uploadedAt(fake: ReturnType<typeof fakeStorage>, userId: string, iso: string) {
+async function uploadedAt(fake: FakeStorage, userId: string, iso: string) {
   const { id } = await uploaded(fake, userId);
   await db.update(video).set({ createdAt: new Date(iso) }).where(eq(video.id, id));
   return id;
@@ -50,26 +26,30 @@ async function signedIn(username: string, role: "admin" | "user") {
   return { id: user.id, headers: new Headers({ cookie }) };
 }
 
+/** The Admin value for these signed-in headers, read the way a request reads it. */
+const adminOf = async (headers: Headers) => adminFrom(await auth.api.getSession({ headers }), headers);
+
 let admin: Awaited<ReturnType<typeof signedIn>>;
 let plain: Awaited<ReturnType<typeof signedIn>>;
+let bossAdmin: Admin;
 
 beforeAll(async () => {
   await migrate(db as Parameters<typeof migrate>[0], { migrationsFolder: "drizzle" });
   admin = await signedIn("boss", "admin");
   plain = await signedIn("pleb", "user");
+  bossAdmin = await adminOf(admin.headers);
 });
 
-test("a non-Admin calling any admin action is refused", async () => {
-  const { storage } = fakeStorage();
-  const h = plain.headers;
-  await expect(createUser(h, "sneaky", "password123")).rejects.toThrow(/Admins only/);
-  await expect(setNewPassword(h, admin.id)).rejects.toThrow(/Admins only/);
-  await expect(removeUser(storage, h, admin.id)).rejects.toThrow(/Admins only/);
-  await expect(listUsers(h, 1)).rejects.toThrow(/Admins only/);
-  await expect(listAllVideos(h, {})).rejects.toThrow(/Admins only/);
+test("only an Admin's session makes an Admin value", async () => {
+  await expect(adminOf(plain.headers)).rejects.toThrow(/Admins only/);
+  await expect(adminOf(new Headers())).rejects.toThrow(/Admins only/);
+  expect((await adminOf(admin.headers)).user.id).toBe(admin.id);
+});
 
-  await expect(auth.api.signInUsername({ body: { username: "sneaky", password: "password123" } })).rejects.toThrow();
-  await expect(auth.api.signInUsername({ body: { username: "boss", password: "hijacked123" } })).rejects.toThrow();
+// Runs before any test here uploads a Video.
+test("before anyone uploads, the Video list says there are no Videos at all, filtered or not", async () => {
+  expect(await listAllVideos(bossAdmin, {})).toMatchObject({ total: 0, anyVideos: false });
+  expect(await listAllVideos(bossAdmin, { user: "pleb" })).toMatchObject({ total: 0, anyVideos: false });
 });
 
 test("removing a User deletes their Videos and objects, and leaves other Users' Videos alone", async () => {
@@ -78,12 +58,13 @@ test("removing a User deletes their Videos and objects, and leaves other Users' 
   const [a, b] = [await uploaded(fake, leaver.id), await uploaded(fake, leaver.id)];
   const kept = await uploaded(fake, plain.id);
 
-  await removeUser(fake.storage, admin.headers, leaver.id);
+  await removeUser(bossAdmin, fake.storage, leaver.id);
 
   expect(await findVideo(a.id)).toBeNull();
   expect(await findVideo(b.id)).toBeNull();
-  expect([...fake.objects.keys()].sort()).toEqual([`${kept.id}/thumb.jpg`, `${kept.id}/video.mp4`]);
-  expect((await listUsers(admin.headers, 1)).users.map((u) => u.username)).not.toContain("leaver");
+  expect(fake.objects.size).toBe(2);
+  expect(await findVideo(kept.id)).not.toBeNull();
+  expect((await listUsers(bossAdmin, 1)).users.map((u) => u.username)).not.toContain("leaver");
   await expect(auth.api.signInUsername({ body: { username: "leaver", password: "password123" } })).rejects.toThrow();
 });
 
@@ -91,24 +72,24 @@ test("an Admin can't remove themself, and nothing is deleted", async () => {
   const fake = fakeStorage();
   const mine = await uploaded(fake, admin.id);
 
-  await expect(removeUser(fake.storage, admin.headers, admin.id)).rejects.toThrow(/yourself/);
+  await expect(removeUser(bossAdmin, fake.storage, admin.id)).rejects.toThrow(/yourself/);
   expect(await findVideo(mine.id)).not.toBeNull();
   expect(fake.objects.size).toBe(2);
 });
 
 test("an Admin creates a User who can log in; a taken username is refused", async () => {
-  await createUser(admin.headers, "Newbie", "first password");
+  await createUser(bossAdmin, "Newbie", "first password");
   await expect(auth.api.signInUsername({ body: { username: "newbie", password: "first password" } })).resolves.toBeTruthy();
 
-  await expect(createUser(admin.headers, "newbie", "other password")).rejects.toThrow("That username is taken.");
-  await expect(createUser(admin.headers, "shorty", "short")).rejects.toThrow(/8 characters/);
-  await expect(createUser(admin.headers, "   ", "long enough")).rejects.toThrow("Enter a username.");
+  await expect(createUser(bossAdmin, "newbie", "other password")).rejects.toThrow("That username is taken.");
+  await expect(createUser(bossAdmin, "shorty", "short")).rejects.toThrow(/8 characters/);
+  await expect(createUser(bossAdmin, "   ", "long enough")).rejects.toThrow("Enter a username.");
 });
 
 test("an Admin gives a User a generated password and signs them out everywhere", async () => {
   const forgetful = await signedIn("forgetful", "user");
 
-  const password = await setNewPassword(admin.headers, forgetful.id);
+  const password = await setNewPassword(bossAdmin, forgetful.id);
 
   expect(password).toMatch(/^[^0Oo1lI]{16}$/);
   expect(await auth.api.getSession({ headers: forgetful.headers })).toBeNull();
@@ -117,32 +98,32 @@ test("an Admin gives a User a generated password and signs them out everywhere",
 });
 
 test("Users come 20 to a page, oldest first, with their Video counts", async () => {
-  const before = (await listUsers(admin.headers, 1)).total;
+  const before = (await listUsers(bossAdmin, 1)).total;
   const fake = fakeStorage();
   const busy = await signedIn("busy", "user");
   await uploaded(fake, busy.id);
   await uploaded(fake, busy.id);
-  for (let i = 0; i < 20; i++) await createUser(admin.headers, `filler${i}`, "password123");
+  for (let i = 0; i < 20; i++) await createUser(bossAdmin, `filler${i}`, "password123");
 
-  const first = await listUsers(admin.headers, 1);
+  const first = await listUsers(bossAdmin, 1);
   expect(first.total).toBe(before + 21);
   expect(first.users).toHaveLength(20);
   expect(first.users[0].username).toBe("boss");
 
   const pages = Math.ceil(first.total / 20);
-  const last = await listUsers(admin.headers, pages);
+  const last = await listUsers(bossAdmin, pages);
   expect(last.users).toHaveLength(first.total - 20 * (pages - 1));
   expect(last.users.at(-1)?.username).toBe("filler19");
-  expect(await listUsers(admin.headers, pages + 5)).toEqual(last);
+  expect(await listUsers(bossAdmin, pages + 5)).toEqual(last);
 
   const everyone = [];
-  for (let p = 1; p <= pages; p++) everyone.push(...(await listUsers(admin.headers, p)).users);
+  for (let p = 1; p <= pages; p++) everyone.push(...(await listUsers(bossAdmin, p)).users);
   expect(everyone.find((u) => u.username === "busy")?.videos).toBe(2);
   expect(everyone.find((u) => u.username === "filler0")?.videos).toBe(0);
 });
 
 test("an Admin can't give themself a new password, and theirs is unchanged", async () => {
-  await expect(setNewPassword(admin.headers, admin.id)).rejects.toThrow("Change your own password in Settings.");
+  await expect(setNewPassword(bossAdmin, admin.id)).rejects.toThrow("Change your own password in Settings.");
   await expect(auth.api.signInUsername({ body: { username: "boss", password: "password123" } })).resolves.toBeTruthy();
 });
 
@@ -150,7 +131,7 @@ test("the Admin's Video list shows every User's Videos with their owner", async 
   const fake = fakeStorage();
   const theirs = await uploaded(fake, plain.id);
 
-  expect((await listAllVideos(admin.headers, {})).videos.find((v) => v.id === theirs.id)?.owner).toBe("pleb");
+  expect((await listAllVideos(bossAdmin, {})).videos.find((v) => v.id === theirs.id)?.owner).toBe("pleb");
 });
 
 test("Videos filter by User and come 10 to a page, newest first", async () => {
@@ -160,16 +141,16 @@ test("Videos filter by User and come 10 to a page, newest first", async () => {
   for (let i = 0; i < 12; i++) ids.push(await uploadedAt(fake, maker.id, `2026-11-${10 + i}T12:00:00Z`));
   await uploaded(fake, plain.id);
 
-  const first = await listAllVideos(admin.headers, { user: "maker" });
+  const first = await listAllVideos(bossAdmin, { user: "maker" });
   expect(first.total).toBe(12);
   expect(first.page).toBe(1);
   expect(first.videos.map((v) => v.id)).toEqual(ids.toReversed().slice(0, 10));
 
-  const second = await listAllVideos(admin.headers, { user: "maker", page: 2 });
+  const second = await listAllVideos(bossAdmin, { user: "maker", page: 2 });
   expect(second.videos.map((v) => v.id)).toEqual(ids.toReversed().slice(10));
-  expect(await listAllVideos(admin.headers, { user: "maker", page: 9 })).toEqual(second);
+  expect(await listAllVideos(bossAdmin, { user: "maker", page: 9 })).toEqual(second);
 
-  expect(await listAllVideos(admin.headers, { user: "nobody-by-that-name" })).toMatchObject({ videos: [], total: 0 });
+  expect(await listAllVideos(bossAdmin, { user: "nobody-by-that-name" })).toMatchObject({ videos: [], total: 0, anyVideos: true });
 });
 
 test("Videos filter by upload days, both ends included, in the given time zone", async () => {
@@ -181,7 +162,7 @@ test("Videos filter by upload days, both ends included, in the given time zone",
   const lateNov30 = await at("2026-12-01T01:00:00Z"); // 22:00 Nov 30 in Santiago
   const dec1 = await at("2026-12-01T12:00:00Z");
   const ids = async (filters: Parameters<typeof listAllVideos>[1]) =>
-    (await listAllVideos(admin.headers, { user: "dated", ...filters })).videos.map((v) => v.id);
+    (await listAllVideos(bossAdmin, { user: "dated", ...filters })).videos.map((v) => v.id);
 
   expect(await ids({ from: "2026-11-30", to: "2026-11-30" })).toEqual([nov30]);
   expect(await ids({ from: "2026-11-30", to: "2026-11-30", tz: "America/Santiago" })).toEqual([lateNov30, nov30]);

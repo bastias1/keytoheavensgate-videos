@@ -4,7 +4,7 @@ import { VideoList } from "@/app/video-list";
 import { ListSpinner } from "@/components/loading";
 import { Nav } from "@/components/nav";
 import { requireSession } from "@/lib/session";
-import { listVideos, mediaUrl, thumbnailKey } from "@/lib/videos";
+import { listVideos } from "@/lib/videos";
 
 export default async function DashboardPage() {
   const { user } = await requireSession();
@@ -28,11 +28,6 @@ export default async function DashboardPage() {
 }
 
 async function MyVideos({ userId }: { userId: string }) {
-  const videos = (await listVideos(userId)).map((v) => ({
-    id: v.id,
-    title: v.title,
-    duration: v.duration,
-    thumbnailUrl: mediaUrl(thumbnailKey(v.id)),
-  }));
+  const videos = (await listVideos(userId)).map(({ id, title, duration, thumbnailUrl }) => ({ id, title, duration, thumbnailUrl }));
   return <VideoList videos={videos} />;
 }

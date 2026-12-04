@@ -2,21 +2,14 @@ import { notFound } from "next/navigation";
 import { Nav } from "@/components/nav";
 import { getSession } from "@/lib/session";
 import { shareTags } from "@/lib/share-tags";
-import { fileKey, findVideo, mediaUrl, thumbnailKey } from "@/lib/videos";
+import { findVideo } from "@/lib/videos";
 import { Player } from "./player";
 import { ShareButton } from "./share-button";
 
 // The public Share Page, server-rendered. Every visitor who isn't logged in, Discord's crawler included, gets the same HTML.
 export default async function SharePage({ params }: { params: Promise<{ id: string }> }) {
-  const found = await findVideo((await params).id);
-  if (!found) notFound();
-  const video = {
-    title: found.title,
-    fileUrl: mediaUrl(fileKey(found.id)),
-    thumbnailUrl: mediaUrl(thumbnailKey(found.id)),
-    width: found.width,
-    height: found.height,
-  };
+  const video = await findVideo((await params).id);
+  if (!video) notFound();
   // Only logged-in Users get the nav; the people a link is shared with see just the Video.
   const session = await getSession();
 

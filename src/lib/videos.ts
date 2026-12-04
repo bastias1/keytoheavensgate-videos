@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { video } from "@/db/schema";
+import { isAdmin } from "@/lib/auth";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
 
 // The server's Video rules (spec seam 1). Files go straight from the browser to storage
@@ -71,22 +72,38 @@ export async function confirmUpload(storage: Storage, userId: string, id: string
 export async function deleteVideo(storage: Storage, actor: { id: string; role?: string | null }, id: string) {
   const found = await findVideo(id);
   // Same message whether it doesn't exist or isn't yours, so IDs can't be probed.
-  if (!found || (found.userId !== actor.id && actor.role !== "admin")) throw new VideoRefused("Video not found.");
+  if (!found || (found.userId !== actor.id && !isAdmin(actor))) throw new VideoRefused("Video not found.");
   // Objects first: if storage fails, the record stays and the User can retry.
   await storage.remove([fileKey(id), thumbnailKey(id)]);
   await db.delete(video).where(eq(video.id, id));
 }
 
+/** Removes every Video a User owns: objects first, then records, as deleteVideo does. */
+export async function deleteVideosOf(storage: Storage, userId: string) {
+  const ids = (await db.select({ id: video.id }).from(video).where(eq(video.userId, userId))).map((v) => v.id);
+  // S3 DeleteObjects refuses an empty key list.
+  if (ids.length) await storage.remove(ids.flatMap((id) => [fileKey(id), thumbnailKey(id)]));
+  await db.delete(video).where(eq(video.userId, userId));
+}
+
 /** A User's own Videos, newest first. */
-export function listVideos(userId: string) {
-  return db.query.video.findMany({ where: eq(video.userId, userId), orderBy: desc(video.createdAt) });
+export async function listVideos(userId: string) {
+  return (await db.query.video.findMany({ where: eq(video.userId, userId), orderBy: desc(video.createdAt) })).map(withMediaUrls);
 }
 
 export async function findVideo(id: string) {
-  return (await db.query.video.findFirst({ where: eq(video.id, id) })) ?? null;
+  const found = await db.query.video.findFirst({ where: eq(video.id, id) });
+  return found ? withMediaUrls(found) : null;
 }
 
-export const fileKey = (id: string) => `${id}/video.mp4`;
-export const thumbnailKey = (id: string) => `${id}/thumb.jpg`;
+/** A Video row (or any row with its id) with the public URLs of its file and thumbnail. */
+export const withMediaUrls = <T extends { id: string }>(row: T) => ({
+  ...row,
+  fileUrl: mediaUrl(fileKey(row.id)),
+  thumbnailUrl: mediaUrl(thumbnailKey(row.id)),
+});
+
+const fileKey = (id: string) => `${id}/video.mp4`;
+const thumbnailKey = (id: string) => `${id}/thumb.jpg`;
 /** The public URL of a stored object, served from the R2 custom domain. */
 export const mediaUrl = (key: string) => `${process.env.MEDIA_URL ?? "https://videos-cdn.keytoheavensgate.me"}/${key}`;
