@@ -6,7 +6,6 @@ export default function Loading() {
     <PageSkeleton width="max-w-sm">
       <Skeleton className="mt-3 mb-8 h-6 w-48 bg-white/50" />
       <CardSkeleton className="h-72" />
-      <CardSkeleton className="mt-6 h-64" />
     </PageSkeleton>
   );
 }

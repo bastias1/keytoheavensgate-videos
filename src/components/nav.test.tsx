@@ -24,3 +24,11 @@ test.each([
 ])("at %s the Nav marks %j as the current page", async (at, labels) => {
   expect(await currentLabels(at)).toEqual(labels);
 });
+
+test("the Nav has a Desktop App button that opens a dialog, hidden on phones", async () => {
+  pathname = "/";
+  const html = renderToStaticMarkup(await Nav());
+  const button = html.match(/<button [^>]*>Desktop App<\/button>/)?.[0];
+  expect(button).toContain('aria-haspopup="dialog"');
+  expect(button).toMatch(/\bhidden\b.*\bsm:inline-block\b/);
+});
