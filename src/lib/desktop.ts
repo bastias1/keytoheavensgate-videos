@@ -7,7 +7,10 @@ import { confirmUpload, startUpload, type Storage, type Upload } from "@/lib/vid
 // Request and returns a JSON Response; the route files pass in `r2` (and confirm revalidates `/`).
 
 /** The oldest Desktop App the upload API still serves; raise it when a release breaks the API. */
-export const MIN_DESKTOP_APP_VERSION = "0.1.0";
+export const MIN_DESKTOP_APP_VERSION = "0.2.0";
+
+/** The release the Download button offers, uploaded as desktop/Heavensgate-Setup-<version>.exe by the app's release.ps1. */
+export const LATEST_DESKTOP_APP_VERSION = "0.2.0";
 
 /** Whether `X-Desktop-App-Version` is a `major.minor.patch` at least MIN_DESKTOP_APP_VERSION, compared number by number. */
 function supported(request: Request) {
