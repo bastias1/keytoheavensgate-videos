@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Nav } from "@/components/nav";
-import { requireSession } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
 import { AdminSkeleton } from "./admin-skeleton";
 import { Tabs } from "./tabs";
 
@@ -18,8 +17,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
 // Not the only guard: every admin rule in src/lib/admin.ts checks the role again.
 async function AdminShell({ children }: { children: React.ReactNode }) {
-  const { user } = await requireSession();
-  if (user.role !== "admin") redirect("/");
+  await requireAdmin();
   return (
     <>
       <Nav />

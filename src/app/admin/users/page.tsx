@@ -1,15 +1,15 @@
-import { headers } from "next/headers";
 import { PendingList } from "@/components/loading";
 import { listUsers, USERS_PER_PAGE } from "@/lib/admin";
-import { requireSession } from "@/lib/session";
+import { isAdmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/session";
 import { CreateUserDialog, UserTable } from "../admin-panel";
 import { Pager } from "../pager";
 
 export const metadata = { title: "Users · Admin · Heavensgate" };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const { user: you } = await requireSession();
-  const { users, total, page } = await listUsers(await headers(), Number((await searchParams).page));
+  const admin = await requireAdmin();
+  const { users, total, page } = await listUsers(admin, Number((await searchParams).page));
   return (
     <>
       <CreateUserDialog />
@@ -18,8 +18,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           users={users.map((u) => ({
             id: u.id,
             username: u.username ?? u.id,
-            isAdmin: u.role === "admin",
-            isYou: u.id === you.id,
+            isAdmin: isAdmin(u),
+            isYou: u.id === admin.user.id,
             createdAt: u.createdAt,
             videos: u.videos,
           }))}

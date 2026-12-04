@@ -19,3 +19,6 @@ export const auth = betterAuth({
 
 // shortcut: Better Auth requires an email, so Users get a placeholder on the reserved .invalid TLD; replace if email login is ever added.
 export const placeholderEmail = (name: string) => `${name.toLowerCase()}@users.heavensgate.invalid`;
+
+/** Whether this User is an Admin. */
+export const isAdmin = (user: { role?: string | null }) => user.role === "admin";

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
+import { isAdmin } from "@/lib/auth";
 import { video } from "@/db/schema";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
 
@@ -71,7 +72,7 @@ export async function confirmUpload(storage: Storage, userId: string, id: string
 export async function deleteVideo(storage: Storage, actor: { id: string; role?: string | null }, id: string) {
   const found = await findVideo(id);
   // Same message whether it doesn't exist or isn't yours, so IDs can't be probed.
-  if (!found || (found.userId !== actor.id && actor.role !== "admin")) throw new VideoRefused("Video not found.");
+  if (!found || (found.userId !== actor.id && !isAdmin(actor))) throw new VideoRefused("Video not found.");
   // Objects first: if storage fails, the record stays and the User can retry.
   await storage.remove([fileKey(id), thumbnailKey(id)]);
   await db.delete(video).where(eq(video.id, id));
