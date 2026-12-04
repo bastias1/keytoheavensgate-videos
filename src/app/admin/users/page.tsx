@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { PendingList } from "@/components/loading";
 import { listUsers, USERS_PER_PAGE } from "@/lib/admin";
 import { requireSession } from "@/lib/session";
 import { CreateUserForm, UserTable } from "../admin-panel";
@@ -12,16 +13,18 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <CreateUserForm />
-      <UserTable
-        users={users.map((u) => ({
-          id: u.id,
-          username: u.username ?? u.id,
-          isAdmin: u.role === "admin",
-          isYou: u.id === you.id,
-          createdAt: u.createdAt,
-          videos: u.videos,
-        }))}
-      />
+      <PendingList label="Loading Users">
+        <UserTable
+          users={users.map((u) => ({
+            id: u.id,
+            username: u.username ?? u.id,
+            isAdmin: u.role === "admin",
+            isYou: u.id === you.id,
+            createdAt: u.createdAt,
+            videos: u.videos,
+          }))}
+        />
+      </PendingList>
       <Pager page={page} pages={Math.ceil(total / USERS_PER_PAGE)} />
     </>
   );

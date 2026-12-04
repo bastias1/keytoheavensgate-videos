@@ -10,6 +10,21 @@ export function ListSpinner({ label }: { label: string }) {
   );
 }
 
+/**
+ * A list that fades under a spinner while a filter or pager inside the same `group` sets `data-pending`.
+ * The fade waits 200 ms like `ListSpinner`, so quick loads don't flash.
+ */
+export function PendingList({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <div className="transition-opacity group-has-data-pending:opacity-40 group-has-data-pending:delay-200">{children}</div>
+      <div className="absolute inset-x-0 top-0 hidden group-has-data-pending:block">
+        <ListSpinner label={label} />
+      </div>
+    </div>
+  );
+}
+
 /** The nav and page title, as shown while a page loads. */
 export function PageSkeleton({ width = "max-w-3xl", children }: { width?: string; children?: React.ReactNode }) {
   return (

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { VideoList } from "@/app/video-list";
+import { PendingList } from "@/components/loading";
 import { listAllVideos, listUsernames, VIDEOS_PER_PAGE } from "@/lib/admin";
 import { mediaUrl, thumbnailKey } from "@/lib/videos";
 import { Pager } from "../pager";
@@ -27,27 +28,29 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <VideoFilters usernames={usernames} current={filters} />
-      {nobodyUploaded ? (
-        <p className="text-muted-foreground">Nobody has uploaded a Video yet.</p>
-      ) : !total ? (
-        <p className="text-muted-foreground">
-          No Videos match these filters.{" "}
-          <Link href="/admin/videos" className="text-foreground underline underline-offset-4">
-            Clear filters
-          </Link>
-        </p>
-      ) : (
-        <VideoList
-          videos={videos.map((v) => ({
-            id: v.id,
-            title: v.title,
-            duration: v.duration,
-            thumbnailUrl: mediaUrl(thumbnailKey(v.id)),
-            owner: v.owner ?? undefined,
-            createdAt: v.createdAt,
-          }))}
-        />
-      )}
+      <PendingList label="Loading Videos">
+        {nobodyUploaded ? (
+          <p className="text-muted-foreground">Nobody has uploaded a Video yet.</p>
+        ) : !total ? (
+          <p className="text-muted-foreground">
+            No Videos match these filters.{" "}
+            <Link href="/admin/videos" className="text-foreground underline underline-offset-4">
+              Clear filters
+            </Link>
+          </p>
+        ) : (
+          <VideoList
+            videos={videos.map((v) => ({
+              id: v.id,
+              title: v.title,
+              duration: v.duration,
+              thumbnailUrl: mediaUrl(thumbnailKey(v.id)),
+              owner: v.owner ?? undefined,
+              createdAt: v.createdAt,
+            }))}
+          />
+        )}
+      </PendingList>
       <Pager page={page} pages={Math.ceil(total / VIDEOS_PER_PAGE)} params={kept} />
     </>
   );

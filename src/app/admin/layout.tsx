@@ -12,7 +12,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <Nav />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+      {/* `group`: a pending filter or pager dims the tab's PendingList. */}
+      <main className="group mx-auto w-full max-w-3xl flex-1 px-4 py-12">
         <h1 className="text-4xl font-extralight tracking-tight sm:text-5xl">Admin</h1>
         <Tabs />
         {children}
