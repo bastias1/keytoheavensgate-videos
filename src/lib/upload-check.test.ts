@@ -24,14 +24,13 @@ test("a Video with no audio is accepted, but non-AAC audio is refused", () => {
   expect(checkMetadata({ ...clip, audioCodec: "Opus" })).toEqual({ ok: false, reason: expect.stringMatching(/AAC/) });
 });
 
-test("a Video over 90 seconds is refused", () => {
-  expect(checkMetadata({ ...clip, duration: 90 }).ok).toBe(true);
-  expect(checkMetadata({ ...clip, duration: 90.5 })).toEqual({ ok: false, reason: expect.stringMatching(/90 seconds/) });
+test("a long Video is accepted", () => {
+  expect(checkMetadata({ ...clip, duration: 3 * 3600 }).ok).toBe(true);
 });
 
 test("a file over the size cap is refused", () => {
   expect(checkMetadata({ ...clip, size: MAX_VIDEO_BYTES }).ok).toBe(true);
-  expect(checkMetadata({ ...clip, size: MAX_VIDEO_BYTES + 1 })).toEqual({ ok: false, reason: expect.stringMatching(/400 MB/) });
+  expect(checkMetadata({ ...clip, size: MAX_VIDEO_BYTES + 1 })).toEqual({ ok: false, reason: expect.stringMatching(/2 GB/) });
 });
 
 test("each side must be between 64 and 3840 pixels", () => {

@@ -2,7 +2,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, expect, test } from "vitest";
 import { db } from "@/db";
 import { auth, placeholderEmail } from "@/lib/auth";
-import { handleDesktopConfirm, handleDesktopStart, MIN_DESKTOP_APP_VERSION } from "@/lib/desktop";
+import { handleDesktopConfirm, handleDesktopLimits, handleDesktopStart, MIN_DESKTOP_APP_VERSION } from "@/lib/desktop";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
 import { findVideo } from "@/lib/videos";
 import { fakeStorage } from "@/test/fake-storage";
@@ -49,6 +49,15 @@ test("a signed-in Desktop App at the oldest supported version starts an upload",
   expect(body.thumbnailUrl).not.toBe(body.fileUrl);
 });
 
+test("a supported Desktop App gets the Upload Limits without signing in; an outdated one is told to update", async () => {
+  const limits = (version: string) =>
+    handleDesktopLimits(new Request("http://localhost:3000/api/desktop/limits", { headers: { "x-desktop-app-version": version } }));
+  const res = await limits(MIN_DESKTOP_APP_VERSION);
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ maxBytes: MAX_VIDEO_BYTES, maxSeconds: null });
+  expect((await limits("0.0.9")).status).toBe(426);
+});
+
 test("a Desktop App without a session is told to sign in again", async () => {
   const fake = fakeStorage();
   const res = await handleDesktopStart(
@@ -77,7 +86,7 @@ test("a refused upload returns the Video rule's reason", async () => {
     desktopRequest("/api/desktop/start", { ...upload, size: MAX_VIDEO_BYTES + 1 }, { version: MIN_DESKTOP_APP_VERSION, token }),
   );
   expect(res.status).toBe(400);
-  expect(await res.json()).toEqual({ error: "Videos can be at most 400 MB." });
+  expect(await res.json()).toEqual({ error: "Videos can be at most 2 GB." });
 });
 
 test.each([["not json"], [null], [[1, 2]]])("a malformed body (%j) is refused, not a crash", async (body) => {

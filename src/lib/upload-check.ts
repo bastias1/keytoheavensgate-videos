@@ -2,7 +2,7 @@
 import { createFile, MP4BoxBuffer, type Movie } from "mp4box";
 
 /** The upload size cap. The server enforces it too. */
-export const MAX_VIDEO_BYTES = 400_000_000;
+export const MAX_VIDEO_BYTES = 2_000_000_000;
 
 export type UploadCheck = { ok: true; width: number; height: number; duration: number } | { ok: false; reason: string };
 
@@ -20,14 +20,13 @@ const NOT_MP4 =
 
 export function checkMetadata(video: VideoMetadata): UploadCheck {
   const refuse = (reason: string): UploadCheck => ({ ok: false, reason });
-  if (video.size > MAX_VIDEO_BYTES) return refuse("This file is over 400 MB. Trim the Video or record at a lower bitrate.");
+  if (video.size > MAX_VIDEO_BYTES) return refuse("This file is over 2 GB. Trim the Video or record at a lower bitrate.");
   if (!video.videoCodec.startsWith("avc1"))
     return refuse(
       `This Video is encoded as ${video.videoCodec.split(".")[0]}, which Discord can't play inline. In OBS, set Settings → Output → Video Encoder to H.264 (x264 or NVENC H.264) and record again.`,
     );
   if (video.audioCodec && !video.audioCodec.startsWith("mp4a"))
     return refuse(`This Video's audio is ${video.audioCodec}, which Discord can't play. In OBS, record with AAC audio.`);
-  if (video.duration > 90) return refuse(`This Video is ${Math.ceil(video.duration)} seconds long. Videos can be at most 90 seconds.`);
   if ([video.width, video.height].some((side) => side < 64 || side > 3840))
     return refuse(`This Video is ${video.width}×${video.height}. Each side must be between 64 and 3840 pixels.`);
   return { ok: true, width: video.width, height: video.height, duration: video.duration };

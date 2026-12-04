@@ -20,7 +20,7 @@ beforeAll(async () => {
 
 test("Start upload refuses a file over the size cap", async () => {
   const { storage, signed } = fakeStorage();
-  await expect(startUpload(storage, { ...upload, size: MAX_VIDEO_BYTES + 1 })).rejects.toThrow(/400 MB/);
+  await expect(startUpload(storage, { ...upload, size: MAX_VIDEO_BYTES + 1 })).rejects.toThrow(/2 GB/);
   expect(signed.size).toBe(0);
 });
 
