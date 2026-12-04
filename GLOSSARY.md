@@ -18,6 +18,10 @@ _Avoid_: Owner, superuser
 A short clip a User uploaded and owns, kept until it is deleted.
 _Avoid_: Clip, upload, media, file
 
+**Your Videos**:
+The page a signed-in User lands on, listing the Videos they own and taking new ones.
+_Avoid_: Library, dashboard, home
+
 **Share Page**:
 The public web page for one Video, which plays inline in Discord and as a player in a browser.
 _Avoid_: Embed page, landing page, player page
