@@ -29,8 +29,8 @@ export async function Nav() {
 function DesktopAppDialog() {
   return (
     <Dialog>
-      {/* h-10 matches the Nav pill; the shadow is the glass one. */}
-      <DialogTrigger render={<Button className="hidden h-10 rounded-full px-4 shadow-[0_8px_32px_oklch(0.55_0.1_240/25%)] sm:inline-flex" />}>
+      {/* Stretched to the Nav pill's height; the shadow is the glass one. */}
+      <DialogTrigger render={<Button className="hidden h-auto self-stretch rounded-full px-4 shadow-[0_8px_32px_oklch(0.55_0.1_240/25%)] sm:inline-flex" />}>
         <DownloadIcon />
         Desktop App
       </DialogTrigger>

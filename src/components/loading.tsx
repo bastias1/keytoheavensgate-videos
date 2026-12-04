@@ -14,7 +14,11 @@ export function ListSpinner({ label }: { label: string }) {
 export function PageSkeleton({ width = "max-w-3xl", children }: { width?: string; children?: React.ReactNode }) {
   return (
     <>
-      <Skeleton className="glass mx-auto mt-6 h-10 w-72 rounded-full" />
+      {/* The Nav pill and, from `sm`, the Desktop App pill beside it. */}
+      <div className="mx-auto mt-6 flex gap-2">
+        <Skeleton className="glass h-11.5 w-72 rounded-full" />
+        <Skeleton className="hidden h-11.5 w-36 rounded-full bg-primary/30 sm:block" />
+      </div>
       <main aria-busy className={`mx-auto w-full ${width} flex-1 px-4 py-12`}>
         <Skeleton className="h-12 w-56 bg-white/50" />
         {children}
