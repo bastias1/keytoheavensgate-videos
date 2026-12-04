@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { isAdmin } from "@/lib/auth";
 import { video } from "@/db/schema";
+import { isAdmin } from "@/lib/auth";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
 
 // The server's Video rules (spec seam 1). Files go straight from the browser to storage
