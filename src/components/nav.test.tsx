@@ -25,10 +25,10 @@ test.each([
   expect(await currentLabels(at)).toEqual(labels);
 });
 
-test("the Nav has a Desktop App button that opens a dialog, hidden on phones", async () => {
+test("beside the Nav, a Desktop App button opens a dialog, hidden on phones", async () => {
   pathname = "/";
   const html = renderToStaticMarkup(await Nav());
-  const button = html.match(/<button [^>]*>Desktop App<\/button>/)?.[0];
+  const button = html.match(/<\/nav><button [^>]*>.*?Desktop App<\/button>/)?.[0];
   expect(button).toContain('aria-haspopup="dialog"');
-  expect(button).toMatch(/\bhidden\b.*\bsm:inline-block\b/);
+  expect(button).toMatch(/\bhidden\b.*\bsm:inline-flex\b/);
 });

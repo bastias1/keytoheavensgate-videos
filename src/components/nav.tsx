@@ -1,5 +1,6 @@
+import { DownloadIcon } from "lucide-react";
 import { logout } from "@/app/actions";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { getSession } from "@/lib/session";
 import { mediaUrl } from "@/lib/videos";
@@ -8,25 +9,31 @@ import { NavLink, navItem } from "./nav-link";
 export async function Nav() {
   const session = await getSession();
   return (
-    <nav aria-label="Main" className="glass mx-auto mt-6 flex items-center gap-1 rounded-full px-2 py-1.5 text-sm">
-      <NavLink href="/">Heavensgate</NavLink>
-      {session?.user.role === "admin" && <NavLink href="/admin">Admin</NavLink>}
-      <NavLink href="/settings">Settings</NavLink>
+    <div className="mx-auto mt-6 flex items-center gap-2">
+      <nav aria-label="Main" className="glass flex items-center gap-1 rounded-full px-2 py-1.5 text-sm">
+        <NavLink href="/">Heavensgate</NavLink>
+        {session?.user.role === "admin" && <NavLink href="/admin">Admin</NavLink>}
+        <NavLink href="/settings">Settings</NavLink>
+        <form action={logout}>
+          <button type="submit" className={navItem}>
+            Log out
+          </button>
+        </form>
+      </nav>
       <DesktopAppDialog />
-      <form action={logout}>
-        <button type="submit" className={navItem}>
-          Log out
-        </button>
-      </form>
-    </nav>
+    </div>
   );
 }
 
-/** The Desktop App download, in a dialog. Hidden on phones: the app only runs on Windows and the Nav is full there. */
+/** The Desktop App download: a blue pill beside the Nav that opens a dialog. Hidden on phones: the app only runs on Windows. */
 function DesktopAppDialog() {
   return (
     <Dialog>
-      <DialogTrigger render={<button type="button" className={`${navItem} hidden sm:inline-block`} />}>Desktop App</DialogTrigger>
+      {/* h-10 matches the Nav pill; the shadow is the glass one. */}
+      <DialogTrigger render={<Button className="hidden h-10 rounded-full px-4 shadow-[0_8px_32px_oklch(0.55_0.1_240/25%)] sm:inline-flex" />}>
+        <DownloadIcon />
+        Desktop App
+      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Desktop App for Windows</DialogTitle>
