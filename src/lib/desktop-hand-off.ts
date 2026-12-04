@@ -28,7 +28,8 @@ export const desktopHandOff = () =>
         const user = handOff && (await c.context.internalAdapter.findUserById(handOff.value));
         if (!user) throw c.redirect("/login");
         const session = await c.context.internalAdapter.createSession(user.id);
-        await setSessionCookie(c, { session, user });
+        // false: remembered for 400 days, whatever this browser chose at its last log-in.
+        await setSessionCookie(c, { session, user }, false);
         throw c.redirect("/");
       }),
     },

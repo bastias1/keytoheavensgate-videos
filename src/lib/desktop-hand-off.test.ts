@@ -35,6 +35,20 @@ test("a hand-off signs the browser in as the app's User and goes to Your Videos"
   expect((await auth.api.getSession({ headers: browser }))?.user.username).toBe("cam");
 });
 
+test("the browser stays signed in for 400 days, even if it last logged in without Remember me", async () => {
+  await desktopApp("gus");
+  const forgetful = await auth.api.signInUsername({ body: { username: "gus", password: "pw for gus", rememberMe: false }, returnHeaders: true });
+  const { token } = await auth.api.desktopHandOff({ headers: await desktopApp("hal") });
+
+  const res = await auth.api.desktopOpen({
+    query: { token },
+    headers: new Headers({ cookie: forgetful.headers.get("set-cookie")?.match(/better-auth\.dont_remember=[^;]+/)?.[0] ?? "" }),
+    asResponse: true,
+  });
+
+  expect(res.headers.get("set-cookie")).toContain(`Max-Age=${400 * 24 * 60 * 60}`);
+});
+
 test("the browser's session is its own: logging out of the app leaves it signed in", async () => {
   const app = await desktopApp("dee");
   const { browser } = await open((await auth.api.desktopHandOff({ headers: app })).token);
