@@ -15,7 +15,7 @@ async function currentLabels(at: string) {
 }
 
 test.each([
-  ["/", ["Heavensgate"]],
+  ["/", ["Videos"]],
   ["/admin", ["Admin"]],
   ["/admin/users", ["Admin"]],
   ["/admin/videos", ["Admin"]],

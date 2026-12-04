@@ -1,3 +1,4 @@
+import { Title } from "@/components/title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -31,6 +32,7 @@ export function PageSkeleton({ width = "max-w-3xl", children }: { width?: string
     <>
       {/* The Nav pill and, from `sm`, the Desktop App pill beside it. */}
       <div className="mx-auto mt-6 flex gap-2">
+        <Title />
         <Skeleton className="glass h-11.5 w-72 rounded-full" />
         <Skeleton className="hidden h-11.5 w-36 rounded-full bg-primary/30 sm:block" />
       </div>

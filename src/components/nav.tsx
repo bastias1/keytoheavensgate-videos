@@ -5,13 +5,15 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { getSession } from "@/lib/session";
 import { mediaUrl } from "@/lib/videos";
 import { NavLink, navItem } from "./nav-link";
+import { Title } from "./title";
 
 export async function Nav() {
   const session = await getSession();
   return (
     <div className="mx-auto mt-6 flex items-center gap-2">
+      <Title />
       <nav aria-label="Main" className="glass flex items-center gap-1 rounded-full px-2 py-1.5 text-sm">
-        <NavLink href="/">Heavensgate</NavLink>
+        <NavLink href="/">Videos</NavLink>
         {session?.user.role === "admin" && <NavLink href="/admin">Admin</NavLink>}
         <NavLink href="/settings">Settings</NavLink>
         <form action={logout}>
