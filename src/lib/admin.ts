@@ -4,13 +4,11 @@ import { and, asc, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { user, video } from "@/db/schema";
 import { auth, isAdmin, placeholderEmail } from "@/lib/auth";
+import { Refused } from "@/lib/refused";
 import { deleteVideosOf, type Storage, withMediaUrls } from "@/lib/videos";
 
 // What only an Admin may do. Every function takes an Admin, which only adminFrom makes, so the role is checked
 // once per request; the Better Auth admin endpoints the changes call check it again.
-
-/** A refusal by an admin rule whose message is safe to show the Admin. */
-export class AdminRefused extends Error {}
 
 declare const checked: unique symbol;
 /** An Admin's session user and request headers, which the changes pass on to Better Auth. */
@@ -18,28 +16,28 @@ export type Admin = { user: typeof auth.$Infer.Session.user; headers: Headers; r
 
 /** The request's Admin, from its already-read session; refuses anyone else. */
 export function adminFrom(session: typeof auth.$Infer.Session | null, headers: Headers): Admin {
-  if (!session || !isAdmin(session.user)) throw new AdminRefused("Admins only.");
+  if (!session || !isAdmin(session.user)) throw new Refused("Admins only.");
   return { user: session.user, headers } as Admin;
 }
 
-/** Runs a Better Auth call, turning its refusals into AdminRefused. */
+/** Runs a Better Auth call, turning its refusals into Refused. */
 async function refusedAs<T>(run: () => Promise<T>, messages: Record<string, string> = {}) {
   try {
     return await run();
   } catch (e) {
-    if (e instanceof APIError) throw new AdminRefused(messages[e.body?.code ?? ""] ?? e.message);
+    if (e instanceof APIError) throw new Refused(messages[e.body?.code ?? ""] ?? e.message);
     throw e;
   }
 }
 
 function checkPassword(password: string) {
   // Better Auth's admin create-user doesn't enforce its minimum length, so enforce it here for both forms.
-  if (password.length < 8) throw new AdminRefused("Passwords need at least 8 characters.");
+  if (password.length < 8) throw new Refused("Passwords need at least 8 characters.");
 }
 
 export async function createUser({ headers }: Admin, username: string, password: string) {
   username = username.trim();
-  if (!username) throw new AdminRefused("Enter a username.");
+  if (!username) throw new Refused("Enter a username.");
   checkPassword(password);
   await refusedAs(
     () =>
@@ -57,7 +55,7 @@ const PASSWORD_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvw
 
 /** Replaces a User's password with a generated one, signs them out everywhere and returns it. Never log the result. */
 export async function setNewPassword({ user: actor, headers }: Admin, userId: string) {
-  if (userId === actor.id) throw new AdminRefused("Change your own password in Settings.");
+  if (userId === actor.id) throw new Refused("Change your own password in Settings.");
   const newPassword = Array.from({ length: 16 }, () => PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)]).join("");
   await refusedAs(() => auth.api.setUserPassword({ body: { userId, newPassword }, headers }));
   await refusedAs(() => auth.api.revokeUserSessions({ body: { userId }, headers }));
@@ -67,7 +65,7 @@ export async function setNewPassword({ user: actor, headers }: Admin, userId: st
 /** Deletes the User's Videos (objects, then records) and then the User. */
 export async function removeUser({ user: actor, headers }: Admin, storage: Storage, userId: string) {
   // Checked before touching storage, since Better Auth only refuses this after we'd have deleted the files.
-  if (userId === actor.id) throw new AdminRefused("You can't remove yourself.");
+  if (userId === actor.id) throw new Refused("You can't remove yourself.");
   // Videos before the account, so a failed account removal can't leave Share Links to deleted files.
   await deleteVideosOf(storage, userId);
   await refusedAs(() => auth.api.removeUser({ body: { userId }, headers }));

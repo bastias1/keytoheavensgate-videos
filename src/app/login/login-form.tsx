@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function LoginForm() {
-  const [error, action, pending] = useActionState(login, null);
+  const [result, action, pending] = useActionState(login, null);
   return (
     <form action={action} className="glass flex flex-col gap-4 rounded-3xl p-6">
       <div className="flex flex-col gap-2">
@@ -23,9 +23,9 @@ export function LoginForm() {
         <Checkbox name="rememberMe" />
         Remember me
       </Label>
-      {error && (
+      {result?.ok === false && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {result.error}
         </p>
       )}
       <Button type="submit" disabled={pending} className="mt-2">

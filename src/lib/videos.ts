@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { video } from "@/db/schema";
 import { isAdmin } from "@/lib/auth";
+import { Refused } from "@/lib/refused";
 import { MAX_VIDEO_BYTES } from "@/lib/upload-check";
 
 // The server's Video rules (spec seam 1). Files go straight from the browser to storage
@@ -21,19 +22,16 @@ export type Storage = {
 /** What the browser declares about a file it is about to upload. */
 export type Upload = { title: string; size: number; width: number; height: number; duration: number };
 
-/** A refusal by a Video rule whose message is safe to show the User. */
-export class VideoRefused extends Error {}
-
 // Codec and duration are checked in the browser only (ADR 0002); here the declared numbers only
 // need to be sane enough to store and display.
 function check(upload: Upload) {
   const whole = (n: unknown, min: number, max: number) => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
-  if (!whole(upload.size, 1, Number.MAX_SAFE_INTEGER)) throw new VideoRefused("The file is empty.");
-  if (upload.size > MAX_VIDEO_BYTES) throw new VideoRefused("Videos can be at most 400 MB.");
+  if (!whole(upload.size, 1, Number.MAX_SAFE_INTEGER)) throw new Refused("The file is empty.");
+  if (upload.size > MAX_VIDEO_BYTES) throw new Refused("Videos can be at most 400 MB.");
   if (typeof upload.title !== "string" || !upload.title.trim() || upload.title.length > 100)
-    throw new VideoRefused("The title must be 1 to 100 characters.");
+    throw new Refused("The title must be 1 to 100 characters.");
   if (!whole(upload.width, 1, 10_000) || !whole(upload.height, 1, 10_000) || !(upload.duration > 0))
-    throw new VideoRefused("The Video's size or length couldn't be read.");
+    throw new Refused("The Video's size or length couldn't be read.");
 }
 
 // The ID is the only handle on an unconfirmed upload: it is unguessable and only returned to the User who started it.
@@ -51,14 +49,14 @@ export async function startUpload(storage: Storage, upload: Upload) {
 /** Creates the Video once both objects are stored and the file has the declared size; otherwise deletes what arrived and refuses. */
 export async function confirmUpload(storage: Storage, userId: string, id: string, upload: Upload) {
   check(upload);
-  if (!/^[A-Za-z0-9_-]{10}$/.test(id)) throw new VideoRefused("Unknown upload.");
+  if (!/^[A-Za-z0-9_-]{10}$/.test(id)) throw new Refused("Unknown upload.");
   // Never clean up objects that already belong to a Video.
-  if (await findVideo(id)) throw new VideoRefused("This upload is already finished.");
+  if (await findVideo(id)) throw new Refused("This upload is already finished.");
   const keys = [fileKey(id), thumbnailKey(id)];
   const [fileSize, thumbnailSize] = await Promise.all(keys.map((key) => storage.sizeOf(key)));
   if (fileSize !== upload.size || thumbnailSize === null) {
     await storage.remove(keys);
-    throw new VideoRefused("The upload didn't finish. Please try again.");
+    throw new Refused("The upload didn't finish. Please try again.");
   }
   const [created] = await db
     .insert(video)
@@ -72,7 +70,7 @@ export async function confirmUpload(storage: Storage, userId: string, id: string
 export async function deleteVideo(storage: Storage, actor: { id: string; role?: string | null }, id: string) {
   const found = await findVideo(id);
   // Same message whether it doesn't exist or isn't yours, so IDs can't be probed.
-  if (!found || (found.userId !== actor.id && !isAdmin(actor))) throw new VideoRefused("Video not found.");
+  if (!found || (found.userId !== actor.id && !isAdmin(actor))) throw new Refused("Video not found.");
   // Objects first: if storage fails, the record stays and the User can retry.
   await storage.remove([fileKey(id), thumbnailKey(id)]);
   await db.delete(video).where(eq(video.id, id));
