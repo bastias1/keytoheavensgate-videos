@@ -10,7 +10,9 @@ const PARALLAX_PX = 40;
 const WAVES = 2;
 const HORIZON = 0.8; // fraction of the screen height, from the top
 const SHARE_PAGE_DIM = 1;
-const RESOLUTION = 0.75; // below full size keeps phones and 4K screens smooth; the shader is per-pixel heavy
+const RESOLUTION = 0.5; // the sky is soft, so a quarter of the pixels looks the same once scaled up; the shader is per-pixel heavy
+const FRAME_MS = 1000 / 30; // clouds drift slowly, so 30 fps looks the same and halves the work
+const IDLE_MS = 60_000; // no input for this long freezes the sky
 
 /** Converts an oklch colour to gamma-encoded sRGB in 0–1, clipped to the gamut. */
 export function oklchToSrgb(L: number, C: number, h: number): [number, number, number] {
@@ -215,13 +217,36 @@ export function Sky() {
       par.tx = -(e.clientX / innerWidth - 0.5) * 2 * PARALLAX_PX;
     };
 
+    // Paused while the window is unfocused, idle, or a video plays (the Share Page's player is the focus).
+    let focused = document.hasFocus();
+    let idleTimer = 0;
+    let idle = false;
+    const playing = new Set<EventTarget>();
+    const wake = () => {
+      idle = false;
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => (idle = true), IDLE_MS);
+    };
+    const onFocus = () => ((focused = true), wake());
+    const onBlur = () => (focused = false);
+    const onPlay = (e: Event) => playing.add(e.target!);
+    const onStop = (e: Event) => playing.delete(e.target!);
+    const wakeEvents = ["pointermove", "keydown", "scroll", "pointerdown"] as const;
+    wakeEvents.forEach((n) => addEventListener(n, wake, { passive: true }));
+    addEventListener("focus", onFocus);
+    addEventListener("blur", onBlur);
+    for (const n of ["play", "playing"]) document.addEventListener(n, onPlay, true);
+    for (const n of ["pause", "ended", "emptied"]) document.addEventListener(n, onStop, true);
+    wake();
+
     let frameId = 0;
     let last = performance.now();
     const frame = (now: number) => {
       frameId = requestAnimationFrame(frame);
+      if (now - last < FRAME_MS - 1) return;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (still.matches || document.hidden) return;
+      if (still.matches || document.hidden || !focused || idle || playing.size) return;
       time += dt * SPEED * Math.max(0.25, 1 - 0.5 * dimRef.current);
       const k = 1 - Math.exp(-dt / 0.35); // the parallax settles in about a second
       par.x += (par.tx - par.x) * k;
@@ -235,6 +260,12 @@ export function Sky() {
     addEventListener("pointermove", onPointer, { passive: true });
     return () => {
       cancelAnimationFrame(frameId);
+      clearTimeout(idleTimer);
+      wakeEvents.forEach((n) => removeEventListener(n, wake));
+      removeEventListener("focus", onFocus);
+      removeEventListener("blur", onBlur);
+      for (const n of ["play", "playing"]) document.removeEventListener(n, onPlay, true);
+      for (const n of ["pause", "ended", "emptied"]) document.removeEventListener(n, onStop, true);
       removeEventListener("resize", resize);
       removeEventListener("pointermove", onPointer);
       redrawRef.current = () => {};
