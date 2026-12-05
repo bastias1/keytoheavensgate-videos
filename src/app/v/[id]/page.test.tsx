@@ -40,7 +40,7 @@ test("a Share Page carries the Embed tags for its Video and shows the title and 
   expect(html).toMatch(new RegExp(`<video[^>]*src="${file}"[^>]*poster="${thumb}"`));
   // Volume, speed and fullscreen appear only in the browser, once the skin knows the device supports them.
   for (const control of ["Play", "Seek"]) expect(html).toContain(`aria-label="${control}"`);
-  expect(html).toMatch(/<button[^>]*>.*Share.*<\/button>/);
+  expect(html).toMatch(/<button[^>]*>.*Copy link.*<\/button>/);
   expect(html).not.toContain("ayrton");
   expect(html).not.toContain('aria-label="Main"'); // visitors who aren't logged in get no nav
 });
