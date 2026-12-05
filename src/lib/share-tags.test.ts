@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { shareTags } from "@/lib/share-tags";
+import { MAX_EMBED_BYTES, shareTags } from "@/lib/share-tags";
 
 const video = {
   title: "Clutch 1v3",
@@ -7,6 +7,7 @@ const video = {
   thumbnailUrl: "https://videos-cdn.keytoheavensgate.me/abc/thumb.jpg",
   width: 1920,
   height: 1080,
+  size: 20_000_000,
 };
 
 test("a Share Page carries the full Discord Embed tag set", () => {
@@ -50,4 +51,17 @@ test("a Video with a side over 1920 declares half its size, keeping the ratio", 
     ["1280", "720"],
   ]);
   expect(dimensions(shareTags({ ...video, width: 1440, height: 2560 }))[0]).toEqual(["720", "1280"]);
+});
+
+test("a Video too large for Discord to play gets a thumbnail card instead of a player", () => {
+  expect(shareTags({ ...video, size: MAX_EMBED_BYTES + 1 })).toEqual([
+    { property: "og:site_name", content: "Heavensgate" },
+    { property: "og:title", content: "Clutch 1v3" },
+    { property: "og:type", content: "website" },
+    { property: "og:image", content: video.thumbnailUrl },
+    { property: "og:image:width", content: "1920" },
+    { property: "og:image:height", content: "1080" },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "theme-color", content: "#0079b5" },
+  ]);
 });
