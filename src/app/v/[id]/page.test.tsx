@@ -16,6 +16,7 @@ beforeAll(async () => {
   await db.insert(video).values([
     { id: "Ab3_-xYz09", userId: "u1", title: "Clutch 1v3", width: 1920, height: 1080, duration: 20.3, size: 20_000_000 },
     { id: "vErTiCaL01", userId: "u1", title: "Phone clip", width: 2160, height: 3840, duration: 9, size: 9_000_000 },
+    { id: "BiGfIlE001", userId: "u1", title: "Long match", width: 1920, height: 1080, duration: 1800, size: 900_000_000 },
   ]);
 });
 
@@ -48,6 +49,14 @@ test("a large vertical Video keeps its shape at half size", async () => {
   const html = await render("vErTiCaL01");
   expect(html).toContain(`<meta property="og:video:width" content="1080"/>`);
   expect(html).toContain(`<meta property="og:video:height" content="1920"/>`);
+});
+
+test("a Video too large for Discord to play gets a large-thumbnail Embed, but still plays on the page", async () => {
+  const html = await render("BiGfIlE001");
+  expect(html).toContain(`<meta name="twitter:card" content="summary_large_image"/>`);
+  expect(html).toContain(`<meta property="og:image" content="https://videos-cdn.keytoheavensgate.me/BiGfIlE001/thumb.jpg"/>`);
+  expect(html).not.toContain("og:video");
+  expect(html).toMatch(/<video[^>]*src="https:\/\/videos-cdn.keytoheavensgate.me\/BiGfIlE001\/video.mp4"/);
 });
 
 test("an unknown ID is a 404 'Video not found' page without Video tags", async () => {

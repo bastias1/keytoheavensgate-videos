@@ -16,6 +16,7 @@ export default async function EmbedTestPage({ searchParams }: PageProps<"/embed-
     thumbnailUrl: objectUrl(thumb),
     width: Number(w),
     height: Number(h),
+    size: 0, // Always offer the player: finding Discord's limit is the point of this page.
   };
 
   return (

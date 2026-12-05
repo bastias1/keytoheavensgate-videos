@@ -12,6 +12,7 @@
 - [ ] Discord's embed debugger shows a video Embed for the page
 - [ ] Posting the page in Discord plays the Video inline on desktop and on mobile
 - [x] Repeat with a ~45 MB file to confirm the baseline works (done with ~20 MB clips, see Comments)
+- [ ] A ~90 MB file is tested too, and `MAX_EMBED_BYTES` in `src/lib/share-tags.ts` (80 MB) is moved to the largest size that played
 - [ ] Result recorded under `## Comments`: the largest size that played. If 400 MB failed, the spec's cap is updated to that size
 - [ ] Throwaway page and test files removed afterwards
 
