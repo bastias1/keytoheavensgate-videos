@@ -28,6 +28,6 @@ export default async function DashboardPage() {
 }
 
 async function MyVideos({ userId }: { userId: string }) {
-  const videos = (await listVideos(userId)).map(({ id, title, duration, thumbnailUrl }) => ({ id, title, duration, thumbnailUrl }));
+  const videos = (await listVideos(userId)).map(({ id, title, duration, size, createdAt, thumbnailUrl }) => ({ id, title, duration, size, createdAt, thumbnailUrl }));
   return <VideoList videos={videos} />;
 }

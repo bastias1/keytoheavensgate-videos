@@ -37,10 +37,11 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
           </p>
         ) : (
           <VideoList
-            videos={videos.map(({ id, title, duration, thumbnailUrl, owner, createdAt }) => ({
+            videos={videos.map(({ id, title, duration, size, thumbnailUrl, owner, createdAt }) => ({
               id,
               title,
               duration,
+              size,
               thumbnailUrl,
               owner: owner ?? undefined,
               createdAt,
