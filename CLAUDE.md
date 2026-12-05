@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues and specs are local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Issues and specs are GitHub Issues on `bastias1/keytoheavensgate-videos`, via the `gh` CLI (older specs remain in `.scratch/`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
