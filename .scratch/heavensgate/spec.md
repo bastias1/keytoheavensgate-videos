@@ -12,7 +12,7 @@ Heavensgate is a small private web app at `videos.keytoheavensgate.me`:
 
 - **Users:** a closed group of people with accounts, all created by an Admin.
 - **Uploading:** a User uploads a Video (an H.264 MP4 up to 90 s and 400 MB) from the dashboard.
-- **Sharing:** the User gets a Share Link to a Share Page. Pasted into Discord, it shows an Embed titled with the Video's title under the site name "Heavensgate", with a thumbnail and an inline player. Opened in a browser, it shows the same Video in a simple player page.
+- **Sharing:** the User gets a Share Link to a Share Page. Pasted into Discord, it shows an Embed titled with the Video's title under the site name "Heavensgate", with a thumbnail and an inline player (Videos too large for Discord to play get a large thumbnail instead). Opened in a browser, it shows the same Video in a simple player page.
 - **Managing:** Users manage their own Videos, and Admins manage Users and every Video.
 - **Look:** the light, airy astrm.ca style.
 
@@ -136,6 +136,7 @@ Codec and duration are checked only in the browser (ADR 0002). The server trusts
   - `og:image` (the thumbnail URL) with its width and height
   - `twitter:card` `player`, plus `twitter:player:width` and `twitter:player:height`
   - `theme-color` set to the sky-blue accent
+- **Too large for Discord:** above `MAX_EMBED_BYTES` (80 MB, `src/lib/share-tags.ts`) the `og:video*` and `twitter:player*` tags are left out and `twitter:card` is `summary_large_image`, so Discord shows a large thumbnail linking to the Share Page instead of no Embed. See `.scratch/discord-embeds/research.md`.
 - **Oversized dimensions:** if either side is over 1920, the declared dimensions are halved before rendering, keeping the ratio, as FxEmbed does for Discord.
 - **Same content for everyone:** every visitor gets the same HTML, including Discord's crawler. There is no user-agent sniffing.
 - **Body:** the title and an HTML5 `<video controls>` with the thumbnail as poster.

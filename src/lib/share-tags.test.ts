@@ -53,11 +53,12 @@ test("a Video with a side over 1920 declares half its size, keeping the ratio", 
   expect(dimensions(shareTags({ ...video, width: 1440, height: 2560 }))[0]).toEqual(["720", "1280"]);
 });
 
-test("a Video too large for Discord to play gets a thumbnail card instead of a player", () => {
+test("a Video too large for Discord to play gets a large-thumbnail Embed instead of a player", () => {
+  expect(shareTags({ ...video, size: MAX_EMBED_BYTES })).toContainEqual({ name: "twitter:card", content: "player" });
   expect(shareTags({ ...video, size: MAX_EMBED_BYTES + 1 })).toEqual([
     { property: "og:site_name", content: "Heavensgate" },
     { property: "og:title", content: "Clutch 1v3" },
-    { property: "og:type", content: "website" },
+    { property: "og:type", content: "video.other" },
     { property: "og:image", content: video.thumbnailUrl },
     { property: "og:image:width", content: "1920" },
     { property: "og:image:height", content: "1080" },
