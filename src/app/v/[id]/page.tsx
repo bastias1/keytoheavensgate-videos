@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 import { shareTags } from "@/lib/share-tags";
 import { findVideo } from "@/lib/videos";
 import { Player } from "./player";
-import { ShareButton } from "./share-button";
+import { CopyLinkButton } from "./copy-link-button";
 
 // The public Share Page, server-rendered. Every visitor who isn't logged in, Discord's crawler included, gets the same HTML.
 export default async function SharePage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +24,7 @@ export default async function SharePage({ params }: { params: Promise<{ id: stri
         <h1 className="mb-6 text-4xl font-extralight tracking-tight break-words">{video.title}</h1>
         <Player title={video.title} src={video.fileUrl} poster={video.thumbnailUrl} width={video.width} height={video.height} />
         <div className="mt-4 flex justify-end">
-          <ShareButton title={video.title} />
+          <CopyLinkButton />
         </div>
       </main>
     </>
