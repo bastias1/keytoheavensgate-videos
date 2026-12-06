@@ -25,14 +25,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 type ListedUser = { id: string; username: string; isAdmin: boolean; isYou: boolean; createdAt: Date; videos: number };
 
-/** A right-aligned button that opens the Create User dialog. */
+/** Pill button matching the Admin tab bar's height that opens the Create User dialog. */
 export function CreateUserDialog() {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <div className="flex justify-end">
-        <DialogTrigger render={<Button />}>Create User</DialogTrigger>
-      </div>
+      <DialogTrigger render={<Button className="h-auto min-h-11 self-stretch rounded-full px-5 shadow-[0_8px_32px_oklch(0.55_0.1_240/25%)]" />}>
+        Create User
+      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create User</DialogTitle>
@@ -88,7 +88,7 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
 
 export function UserTable({ users }: { users: ListedUser[] }) {
   return (
-    <div className="glass mt-4 rounded-3xl px-4 py-2">
+    <div className="glass rounded-3xl px-4 py-2">
       <Table>
         <TableHeader>
           <TableRow>
