@@ -2,7 +2,7 @@ import { PendingList } from "@/components/loading";
 import { listUsers, USERS_PER_PAGE } from "@/lib/admin";
 import { isAdmin } from "@/lib/auth";
 import { requireAdmin } from "@/lib/session";
-import { CreateUserDialog, UserTable } from "../admin-panel";
+import { UserTable } from "../admin-panel";
 import { Pager } from "../pager";
 
 export const metadata = { title: "Users · Admin · Heavensgate" };
@@ -12,7 +12,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const { users, total, page } = await listUsers(admin, Number((await searchParams).page));
   return (
     <>
-      <CreateUserDialog />
       <PendingList label="Loading Users">
         <UserTable
           users={users.map((u) => ({
